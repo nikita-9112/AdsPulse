@@ -21,5 +21,12 @@
     "url": "https://github.com/nikita-9112/AdsPulse/issues"
   },
   "homepage": "https://github.com/nikita-9112/AdsPulse#readme",
-  "private": "true"
+  "private": "true",
+  "devDependencies": {
+    "prisma": "^7.10.1"
+  },
+  "dependencies": {
+    "@prisma/adapter-neon": "^7.10.1",
+    "@prisma/client": "^7.10.1"
+  }
 }

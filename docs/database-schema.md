@@ -251,3 +251,5 @@ definitions.
 This document is the logical schema specification; the executable
 `schema.prisma` and migrations are created during the database
 implementation phase.
+
+![data schema drawing](mermaid-diagram.png)

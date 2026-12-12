@@ -30,3 +30,5 @@ Thumbs.db
 
 # Prisma generated local artifacts
 server/prisma/*.db
+
+/src/generated/prisma
