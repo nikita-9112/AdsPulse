@@ -2,6 +2,7 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import { testDatabaseConnection } from "./config/prisma.js";
 
 const app = express();
 
@@ -20,8 +21,21 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
+
 const PORT = Number(process.env.PORT) || 5000;
 
-app.listen(PORT, () => {
-  console.log(`AdsPulse server running on port ${PORT}`);
-});
+async function startServer() {
+  try {
+    await testDatabaseConnection();
+
+    app.listen(PORT, () => {
+      console.log(`AdsPulse server running on port ${PORT}`);
+    });
+  } catch {
+    console.error("Server startup failed due to database connection.");
+    process.exit(1);
+  }
+}
+
+startServer();
+

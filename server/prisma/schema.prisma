@@ -1,7 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +6,234 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// -------------------- ENUMS --------------------
+
+enum AuthProvider {
+  LOCAL
+  GOOGLE
+}
+
+enum ConnectionStatus {
+  CONNECTED
+  DISCONNECTED
+  ERROR
+}
+
+enum DataSource {
+  DEMO
+  GOOGLE_ADS
+}
+
+enum SyncStatus {
+  QUEUED
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+enum ReportType {
+  ACCOUNT
+  CAMPAIGN
+}
+
+enum ReportFormat {
+  CSV
+  PDF
+}
+
+enum ReportStatus {
+  QUEUED
+  READY
+  FAILED
+}
+
+enum InsightSeverity {
+  INFO
+  WARNING
+}
+
+enum InsightStatus {
+  ACTIVE
+  REVIEWED
+  DISMISSED
+}
+
+// -------------------- USER --------------------
+
+model User {
+  id           String       @id @default(uuid()) @db.Uuid
+  email        String       @unique @db.VarChar(320)
+  passwordHash String?      @map("password_hash")
+  displayName  String?      @map("display_name") @db.VarChar(160)
+  authProvider AuthProvider @default(LOCAL) @map("auth_provider")
+
+  adAccounts       AdAccount[]
+  oauthCredentials OAuthCredential[]
+  reports          GeneratedReport[]
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("users")
+}
+
+// -------------------- AD ACCOUNT --------------------
+
+model AdAccount {
+  id               String           @id @default(uuid()) @db.Uuid
+  userId           String           @map("user_id") @db.Uuid
+  provider         String           @default("google_ads") @db.VarChar(40)
+  customerId       String           @map("customer_id") @db.VarChar(32)
+  descriptiveName  String?          @map("descriptive_name") @db.VarChar(255)
+  currencyCode     String?          @map("currency_code") @db.Char(3)
+  timeZone         String?          @map("time_zone") @db.VarChar(80)
+  connectionStatus ConnectionStatus @default(DISCONNECTED) @map("connection_status")
+  lastSyncedAt     DateTime?        @map("last_synced_at") @db.Timestamptz(6)
+
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaigns  Campaign[]
+  syncLogs   SyncLog[]
+  reports    GeneratedReport[]
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([userId, provider, customerId])
+  @@index([userId, provider])
+  @@map("ad_accounts")
+}
+
+// -------------------- OAUTH CREDENTIAL --------------------
+
+model OAuthCredential {
+  id                     String   @id @default(uuid()) @db.Uuid
+  userId                 String   @map("user_id") @db.Uuid
+  provider               String   @db.VarChar(40)
+  encryptedRefreshToken  String   @map("encrypted_refresh_token")
+  scopes                 String[] @default([])
+  tokenKeyVersion        String?  @map("token_key_version") @db.VarChar(40)
+  revokedAt              DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([userId, provider])
+  @@map("oauth_credentials")
+}
+
+// -------------------- CAMPAIGN --------------------
+
+model Campaign {
+  id                     String     @id @default(uuid()) @db.Uuid
+  adAccountId            String     @map("ad_account_id") @db.Uuid
+  providerCampaignId     String     @map("provider_campaign_id") @db.VarChar(64)
+  name                   String     @db.VarChar(255)
+  status                 String?    @db.VarChar(40)
+  advertisingChannelType String?    @map("advertising_channel_type") @db.VarChar(60)
+  startDate              DateTime?  @map("start_date") @db.Date
+  endDate                DateTime?  @map("end_date") @db.Date
+  source                 DataSource
+
+  adAccount AdAccount         @relation(fields: [adAccountId], references: [id], onDelete: Cascade)
+  metrics   CampaignMetric[]
+  insights  CampaignInsight[]
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([adAccountId, providerCampaignId, source])
+  @@map("campaigns")
+}
+
+// -------------------- CAMPAIGN METRICS --------------------
+
+model CampaignMetric {
+  id              String    @id @default(uuid()) @db.Uuid
+  campaignId      String    @map("campaign_id") @db.Uuid
+  reportDate      DateTime  @map("report_date") @db.Date
+  impressions     BigInt    @default(0)
+  clicks          BigInt    @default(0)
+  costMicros      BigInt?   @map("cost_micros")
+  conversions     Decimal?  @db.Decimal(20, 6)
+  conversionValue Decimal?  @map("conversion_value") @db.Decimal(20, 6)
+  currencyCode    String?   @map("currency_code") @db.Char(3)
+  source          DataSource
+  fetchedAt       DateTime  @default(now()) @map("fetched_at") @db.Timestamptz(6)
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, reportDate, source])
+  @@index([campaignId, reportDate])
+  @@index([reportDate])
+  @@map("campaign_metrics")
+}
+
+// -------------------- SYNC LOG --------------------
+
+model SyncLog {
+  id               String     @id @default(uuid()) @db.Uuid
+  adAccountId      String     @map("ad_account_id") @db.Uuid
+  status           SyncStatus @default(QUEUED)
+  startedAt        DateTime   @default(now()) @map("started_at") @db.Timestamptz(6)
+  finishedAt       DateTime?  @map("finished_at") @db.Timestamptz(6)
+  recordsProcessed Int        @default(0) @map("records_processed")
+  errorCode        String?    @map("error_code") @db.VarChar(80)
+  errorSummary     String?    @map("error_summary")
+  requestId        String?    @map("request_id") @db.VarChar(80)
+
+  adAccount AdAccount @relation(fields: [adAccountId], references: [id], onDelete: Cascade)
+
+  @@index([adAccountId, startedAt])
+  @@index([status, startedAt])
+  @@map("sync_logs")
+}
+
+// -------------------- GENERATED REPORT --------------------
+
+model GeneratedReport {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  adAccountId String       @map("ad_account_id") @db.Uuid
+  reportType  ReportType   @map("report_type")
+  format      ReportFormat
+  dateFrom    DateTime     @map("date_from") @db.Date
+  dateTo      DateTime     @map("date_to") @db.Date
+  storageKey  String?      @map("storage_key")
+  status      ReportStatus @default(QUEUED)
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  adAccount AdAccount @relation(fields: [adAccountId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt DateTime? @map("expires_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt])
+  @@map("generated_reports")
+}
+
+// -------------------- CAMPAIGN INSIGHT --------------------
+
+model CampaignInsight {
+  id          String          @id @default(uuid()) @db.Uuid
+  campaignId  String          @map("campaign_id") @db.Uuid
+  insightType String          @map("insight_type") @db.VarChar(60)
+  severity    InsightSeverity
+  title       String          @db.VarChar(180)
+  explanation String
+  ruleVersion String          @map("rule_version") @db.VarChar(30)
+  evidence    Json?
+  periodFrom  DateTime        @map("period_from") @db.Date
+  periodTo    DateTime        @map("period_to") @db.Date
+  status      InsightStatus   @default(ACTIVE)
+
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([campaignId, status])
+  @@map("campaign_insights")
 }
