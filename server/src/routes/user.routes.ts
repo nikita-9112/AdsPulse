@@ -1,8 +1,21 @@
 import { Router } from "express";
-import { getUsers } from "../controllers/user.controller.js";
+import { registerUser,   loginUserController,   getMyProfile, } from "../controllers/user.controller.js";
+import { validate } from "../middlewares/validate.middleware.js";
+import { createUserSchema, loginUserSchema, } from "../validators/user.validator.js";
+import { authenticate } from "../middlewares/auth.middleware.js";
 
 const router = Router();
 
-router.get("/", getUsers);
+// Get all users
+// router.get("/", getUsers);
+
+// Register a new user
+router.post("/", validate(createUserSchema), registerUser);
+
+// Login existing user
+router.post("/login", validate(loginUserSchema), loginUserController);
+
+// Get logged-in user's profile
+router.get("/me", authenticate, getMyProfile);
 
 export default router;
