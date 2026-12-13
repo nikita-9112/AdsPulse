@@ -1,0 +1,44 @@
+
+import axios from "axios";
+
+import type {
+  AuthResponse,
+  LoginInput,
+  RegisterInput,
+  RegisterResponse,
+  User,
+} from "../types/auth.types";
+
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  withCredentials: true,
+});
+
+export async function registerUser(
+  data: RegisterInput
+): Promise<RegisterResponse> {
+  const response = await api.post<RegisterResponse>("/users", data);
+  return response.data;
+}
+
+export async function loginUser(
+  data: LoginInput
+): Promise<AuthResponse> {
+  const response = await api.post<AuthResponse>("/users/login", data);
+  return response.data;
+}
+
+export async function getMyProfile(
+  token: string
+): Promise<User> {
+  const response = await api.get<{ data: User }>("/users/me", {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  return response.data.data;
+}
