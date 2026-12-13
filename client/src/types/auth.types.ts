@@ -5,12 +5,12 @@ export interface User {
   displayName: string | null;
 }
 
+
 export interface AuthResponse {
   success: boolean;
   message: string;
   data: {
     user: User;
-    token: string;
   };
 }
 

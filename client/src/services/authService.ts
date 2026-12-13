@@ -31,14 +31,10 @@ export async function loginUser(
   return response.data;
 }
 
-export async function getMyProfile(
-  token: string
-): Promise<User> {
-  const response = await api.get<{ data: User }>("/users/me", {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
+
+export async function getMyProfile(): Promise<User> {
+  const response = await api.get<{ data: User }>("/users/me");
 
   return response.data.data;
 }
+

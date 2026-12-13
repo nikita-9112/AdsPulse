@@ -2,21 +2,22 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useState,
   type ReactNode,
 } from "react";
 
-import type { User } from "../../types/auth.types";
+import type { User, LoginInput } from "../../types/auth.types";
+
 import {
   loginUser as loginUserApi,
+  getMyProfile,
 } from "../../services/authService";
-
-import type { LoginInput } from "../../types/auth.types";
 
 interface AuthContextType {
   user: User | null;
-  token: string | null;
   isAuthenticated: boolean;
+  isLoading: boolean;
   login: (data: LoginInput) => Promise<void>;
   logout: () => void;
 }
@@ -27,24 +28,36 @@ const AuthContext = createContext<AuthContextType | undefined>(
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function restoreSession() {
+      try {
+        const currentUser = await getMyProfile();
+        setUser(currentUser);
+      } catch {
+        setUser(null);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    restoreSession();
+  }, []);
 
   async function login(data: LoginInput) {
     const response = await loginUserApi(data);
-
     setUser(response.data.user);
-    setToken(response.data.token);
   }
 
   function logout() {
     setUser(null);
-    setToken(null);
   }
 
   const value: AuthContextType = {
     user,
-    token,
-    isAuthenticated: Boolean(token),
+    isAuthenticated: Boolean(user),
+    isLoading,
     login,
     logout,
   };

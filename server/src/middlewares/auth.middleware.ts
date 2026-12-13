@@ -1,3 +1,4 @@
+
 import type { Request, Response, NextFunction } from "express";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 
@@ -7,16 +8,26 @@ export function authenticate(
   next: NextFunction
 ) {
   try {
+    // Prefer the HttpOnly authentication cookie.
+    const cookieToken = req.cookies?.["adspulse.token"];
+
+    // Keep Bearer support temporarily for backward compatibility.
     const authHeader = req.headers.authorization;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    const bearerToken =
+      authHeader?.startsWith("Bearer ")
+        ? authHeader.split(" ")[1]
+        : undefined;
+
+    const token = cookieToken || bearerToken;
+
+    if (!token) {
       return res.status(401).json({
         success: false,
         message: "Authentication token is required",
       });
     }
 
-    const token = authHeader.split(" ")[1];
     const secret = process.env.JWT_SECRET;
 
     if (!secret) {

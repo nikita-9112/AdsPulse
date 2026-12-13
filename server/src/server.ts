@@ -6,12 +6,14 @@ import { testDatabaseConnection } from "./config/prisma.js";
 import userRoutes from "./routes/user.routes.js";
 import helmet from "helmet";
 import session from "express-session";
+import cookieParser from "cookie-parser";
 
 import { errorHandler } from "./middlewares/error.middleware.js";
 import googleAdsRoutes from "./routes/google-ads.routes.js";
 
 const app = express();
 app.use(helmet());
+app.use(cookieParser());
 
 app.use(
   cors({
