@@ -3,6 +3,7 @@ import { registerUser,   loginUserController,   getMyProfile, } from "../control
 import { validate } from "../middlewares/validate.middleware.js";
 import { createUserSchema, loginUserSchema, } from "../validators/user.validator.js";
 import { authenticate } from "../middlewares/auth.middleware.js";
+import { authLimiter } from "../middlewares/rate-limit.middleware.js";
 
 const router = Router();
 
@@ -10,10 +11,10 @@ const router = Router();
 // router.get("/", getUsers);
 
 // Register a new user
-router.post("/", validate(createUserSchema), registerUser);
+router.post("/", authLimiter, validate(createUserSchema), registerUser);
 
 // Login existing user
-router.post("/login", validate(loginUserSchema), loginUserController);
+router.post("/login", authLimiter, validate(loginUserSchema), loginUserController);
 
 // Get logged-in user's profile
 router.get("/me", authenticate, getMyProfile);

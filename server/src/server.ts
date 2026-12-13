@@ -4,10 +4,12 @@ import express from "express";
 import cors from "cors";
 import { testDatabaseConnection } from "./config/prisma.js";
 import userRoutes from "./routes/user.routes.js";
+import helmet from "helmet";
 
 import { errorHandler } from "./middlewares/error.middleware.js";
 
 const app = express();
+app.use(helmet());
 
 app.use(
   cors({
