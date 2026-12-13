@@ -5,6 +5,7 @@ import cors from "cors";
 import { testDatabaseConnection } from "./config/prisma.js";
 import userRoutes from "./routes/user.routes.js";
 import helmet from "helmet";
+import session from "express-session";
 
 import { errorHandler } from "./middlewares/error.middleware.js";
 
@@ -14,10 +15,26 @@ app.use(helmet());
 app.use(
   cors({
     origin: process.env.CLIENT_URL || "http://localhost:5173",
+    credentials: true,
   })
 );
 
-app.use(express.json());
+app.use(
+  session({
+    name: "adspulse.sid",
+    secret: process.env.SESSION_SECRET!,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+      maxAge: 15 * 60 * 1000,
+    },
+  })
+);
+
+app.use(express.json({limit:"10kb"}));
 app.use("/api/users", userRoutes);
 
 app.use(errorHandler);
