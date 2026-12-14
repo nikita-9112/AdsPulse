@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { registerUser,   loginUserController,   getMyProfile, } from "../controllers/user.controller.js";
+import { registerUser,   loginUserController,   getMyProfile,   logoutUser,} from "../controllers/user.controller.js";
 import { validate } from "../middlewares/validate.middleware.js";
 import { createUserSchema, loginUserSchema, } from "../validators/user.validator.js";
 import { authenticate } from "../middlewares/auth.middleware.js";
@@ -18,5 +18,7 @@ router.post("/login", authLimiter, validate(loginUserSchema), loginUserControlle
 
 // Get logged-in user's profile
 router.get("/me", authenticate, getMyProfile);
+
+router.post("/logout", authenticate, logoutUser);
 
 export default router;
