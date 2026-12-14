@@ -81,6 +81,7 @@ model User {
 
 // -------------------- AD ACCOUNT --------------------
 
+
 model AdAccount {
   id               String           @id @default(uuid()) @db.Uuid
   userId           String           @map("user_id") @db.Uuid
@@ -89,6 +90,12 @@ model AdAccount {
   descriptiveName  String?          @map("descriptive_name") @db.VarChar(255)
   currencyCode     String?          @map("currency_code") @db.Char(3)
   timeZone         String?          @map("time_zone") @db.VarChar(80)
+
+  isManager        Boolean          @default(false) @map("is_manager")
+  managerCustomerId String?         @map("manager_customer_id") @db.VarChar(32)
+  googleAdsStatus  String?          @map("google_ads_status") @db.VarChar(30)
+  isTestAccount    Boolean          @default(false) @map("is_test_account")
+
   connectionStatus ConnectionStatus @default(DISCONNECTED) @map("connection_status")
   lastSyncedAt     DateTime?        @map("last_synced_at") @db.Timestamptz(6)
 
@@ -102,6 +109,7 @@ model AdAccount {
 
   @@unique([userId, provider, customerId])
   @@index([userId, provider])
+  @@index([userId, provider, managerCustomerId])
   @@map("ad_accounts")
 }
 

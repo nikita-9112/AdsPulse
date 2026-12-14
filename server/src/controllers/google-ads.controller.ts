@@ -237,6 +237,56 @@ export async function getManagerClientAccounts(
       managerCustomerId
     );
 
+    const accountResults = Array.isArray(clients.results)
+  ? clients.results
+  : [];
+
+for (const result of accountResults) {
+  const account = result.customerClient;
+
+  if (!account?.id) {
+    continue;
+  }
+
+  const customerId = String(account.id);
+  const isManager = Boolean(account.manager);
+
+  await prisma.adAccount.upsert({
+    where: {
+      userId_provider_customerId: {
+        userId,
+        provider: "google_ads",
+        customerId,
+      },
+    },
+
+    create: {
+      userId,
+      provider: "google_ads",
+      customerId,
+      descriptiveName: account.descriptiveName ?? null,
+      currencyCode: account.currencyCode ?? null,
+      timeZone: account.timeZone ?? null,
+      connectionStatus: "CONNECTED",
+      isManager,
+      managerCustomerId: isManager ? null : managerCustomerId,
+      googleAdsStatus: account.status ?? null,
+      isTestAccount: Boolean(account.testAccount),
+    },
+
+    update: {
+      descriptiveName: account.descriptiveName ?? null,
+      currencyCode: account.currencyCode ?? null,
+      timeZone: account.timeZone ?? null,
+      connectionStatus: "CONNECTED",
+      isManager,
+      managerCustomerId: isManager ? null : managerCustomerId,
+      googleAdsStatus: account.status ?? null,
+      isTestAccount: Boolean(account.testAccount),
+    },
+  });
+}
+
     return res.status(200).json({
       success: true,
       data: clients,
@@ -247,6 +297,59 @@ export async function getManagerClientAccounts(
     return res.status(500).json({
       success: false,
       message: "Unable to retrieve Client Accounts",
+    });
+  }
+}
+
+
+export async function getSavedAdAccounts(
+  req: Request,
+  res: Response
+) {
+  const userId = res.locals.userId;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+  }
+
+  try {
+    const accounts = await prisma.adAccount.findMany({
+      where: {
+        userId,
+        provider: "google_ads",
+      },
+      select: {
+        id: true,
+        customerId: true,
+        descriptiveName: true,
+        currencyCode: true,
+        timeZone: true,
+        connectionStatus: true,
+        isManager: true,
+        managerCustomerId: true,
+        googleAdsStatus: true,
+        isTestAccount: true,
+        lastSyncedAt: true,
+      },
+      orderBy: [
+        { isManager: "desc" },
+        { descriptiveName: "asc" },
+      ],
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: accounts,
+    });
+  } catch (error) {
+    console.error("Failed to fetch saved Ad Accounts:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to retrieve saved Ad Accounts",
     });
   }
 }

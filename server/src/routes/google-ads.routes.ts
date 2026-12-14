@@ -6,6 +6,7 @@ import {
   handleGoogleAdsOAuthCallback,
   getAccessibleGoogleAdsCustomers,
   getManagerClientAccounts,
+  getSavedAdAccounts,
 } from "../controllers/google-ads.controller.js";
 
 import { authenticate } from "../middlewares/auth.middleware.js";
@@ -39,5 +40,12 @@ router.get(
   "/manager/clients",
   authenticate,
   getManagerClientAccounts
+);
+
+// Get saved Google Ads accounts of logged-in user
+router.get(
+  "/accounts",
+  authenticate,
+  getSavedAdAccounts
 );
 export default router;
