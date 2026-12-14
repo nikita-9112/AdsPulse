@@ -5,6 +5,7 @@ import { startGoogleAdsOAuth} from "../../services/googleAdsService";
 
 
 import GoogleAdsAccountSelector from "../accounts/GoogleAdsAccountSelector";
+import CampaignPerformance from "../campaigns/CampaignPerformance";
 
 
 
@@ -73,6 +74,7 @@ function Dashboard() {
         <GoogleAdsAccountSelector />
       </div>
 
+      <CampaignPerformance />
      
 
 

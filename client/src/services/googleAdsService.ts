@@ -35,6 +35,20 @@ export interface GoogleAdsAccount {
   lastSyncedAt: string | null;
 }
 
+
+export interface CampaignMetric {
+  campaignId: string;
+  campaignName: string;
+  campaignStatus: string | null;
+  reportDate: string;
+  impressions: string;
+  clicks: string;
+  costMicros: string | null;
+  conversions: string | null;
+  conversionValue: string | null;
+  currencyCode: string | null;
+}
+
 export async function getSavedGoogleAdsAccounts(): Promise<
   GoogleAdsAccount[]
 > {
@@ -43,3 +57,22 @@ export async function getSavedGoogleAdsAccounts(): Promise<
   return response.data.data as GoogleAdsAccount[];
 }
 
+
+
+export async function syncCampaignMetrics(accountId: string) {
+  const response = await api.post(
+    `/accounts/${accountId}/metrics/sync`
+  );
+
+  return response.data.data;
+}
+
+export async function getCampaignMetrics(
+  accountId: string
+): Promise<CampaignMetric[]> {
+  const response = await api.get(
+    `/accounts/${accountId}/metrics`
+  );
+
+  return response.data.data.metrics as CampaignMetric[];
+}

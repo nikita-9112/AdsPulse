@@ -174,3 +174,107 @@ export async function syncCampaignMetrics(
     });
   }
 }
+
+
+export async function getCampaignMetrics(
+  req: Request,
+  res: Response
+) {
+  const userId = res.locals.userId;
+
+  const accountId = Array.isArray(req.params.accountId)
+    ? req.params.accountId[0]
+    : req.params.accountId;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+  }
+
+  if (!/^[0-9a-fA-F-]{36}$/.test(accountId)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid account ID",
+    });
+  }
+
+  try {
+    const account = await prisma.adAccount.findFirst({
+      where: {
+        id: accountId,
+        userId,
+        provider: "google_ads",
+        isManager: false,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!account) {
+      return res.status(404).json({
+        success: false,
+        message: "Google Ads account not found",
+      });
+    }
+
+    const startDate = new Date();
+    startDate.setUTCDate(startDate.getUTCDate() - 30);
+    startDate.setUTCHours(0, 0, 0, 0);
+
+    const metrics = await prisma.campaignMetric.findMany({
+      where: {
+        campaign: {
+          adAccountId: account.id,
+        },
+        reportDate: {
+          gte: startDate,
+        },
+        source: "GOOGLE_ADS",
+      },
+      include: {
+        campaign: {
+          select: {
+            providerCampaignId: true,
+            name: true,
+            status: true,
+          },
+        },
+      },
+      orderBy: {
+        reportDate: "asc",
+      },
+    });
+
+    const normalizedMetrics = metrics.map((metric) => ({
+      campaignId: metric.campaign.providerCampaignId,
+      campaignName: metric.campaign.name,
+      campaignStatus: metric.campaign.status,
+      reportDate: metric.reportDate.toISOString().slice(0, 10),
+      impressions: metric.impressions.toString(),
+      clicks: metric.clicks.toString(),
+      costMicros: metric.costMicros?.toString() ?? null,
+      conversions: metric.conversions?.toString() ?? null,
+      conversionValue: metric.conversionValue?.toString() ?? null,
+      currencyCode: metric.currencyCode,
+    }));
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        accountId: account.id,
+        totalRecords: normalizedMetrics.length,
+        metrics: normalizedMetrics,
+      },
+    });
+  } catch (error) {
+    console.error("Failed to retrieve campaign metrics:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to retrieve campaign metrics",
+    });
+  }
+}
