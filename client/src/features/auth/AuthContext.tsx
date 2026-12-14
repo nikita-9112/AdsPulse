@@ -12,6 +12,8 @@ import type { User, LoginInput } from "../../types/auth.types";
 import {
   loginUser as loginUserApi,
   getMyProfile,
+  logoutUser as logoutUserApi,
+
 } from "../../services/authService";
 
 interface AuthContextType {
@@ -19,7 +21,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (data: LoginInput) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(
@@ -50,8 +52,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(response.data.user);
   }
 
-  function logout() {
-    setUser(null);
+  async function logout() {
+    try {
+      await logoutUserApi();
+    } finally {
+      setUser(null);
+    }
   }
 
   const value: AuthContextType = {

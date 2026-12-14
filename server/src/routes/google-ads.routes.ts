@@ -4,6 +4,8 @@ import { Router } from "express";
 import {
   startGoogleAdsOAuth,
   handleGoogleAdsOAuthCallback,
+  getAccessibleGoogleAdsCustomers,
+  getManagerClientAccounts,
 } from "../controllers/google-ads.controller.js";
 
 import { authenticate } from "../middlewares/auth.middleware.js";
@@ -25,4 +27,17 @@ router.get(
   handleGoogleAdsOAuthCallback
 );
 
+// provide list of accessible google ads accounts of logged in user
+router.get(
+  "/customers",
+  authenticate,
+  getAccessibleGoogleAdsCustomers
+);
+
+// porvide client accounts linked to the selected manager account
+router.get(
+  "/manager/clients",
+  authenticate,
+  getManagerClientAccounts
+);
 export default router;

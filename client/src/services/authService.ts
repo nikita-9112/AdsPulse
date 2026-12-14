@@ -38,3 +38,8 @@ export async function getMyProfile(): Promise<User> {
   return response.data.data;
 }
 
+
+export async function logoutUser(): Promise<void> {
+  await api.post("/users/logout");
+}
+

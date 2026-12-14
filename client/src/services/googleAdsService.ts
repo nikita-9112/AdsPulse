@@ -9,16 +9,13 @@ const api = axios.create({
   withCredentials: true,
 });
 
-export async function startGoogleAdsOAuth(token: string) {
+
+export async function startGoogleAdsOAuth(): Promise<string> {
   const response = await api.post(
     "/google-ads/oauth/start",
-    {},
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }
+    {}
   );
 
   return response.data.authorizationUrl as string;
 }
+
