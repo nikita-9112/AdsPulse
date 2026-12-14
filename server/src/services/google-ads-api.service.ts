@@ -118,3 +118,50 @@ export async function listCampaigns(
 
   return response.json();
 }
+
+
+export async function listCampaignMetrics(
+  userId: string,
+  customerId: string,
+  managerCustomerId: string
+) {
+  const accessToken = await getGoogleAdsAccessToken(userId);
+
+  const query = `
+    SELECT
+      campaign.id,
+      segments.date,
+      metrics.impressions,
+      metrics.clicks,
+      metrics.cost_micros,
+      metrics.conversions,
+      metrics.conversions_value
+    FROM campaign
+    WHERE segments.date DURING LAST_30_DAYS
+      AND campaign.status != 'REMOVED'
+    ORDER BY segments.date DESC, campaign.id
+  `;
+
+  const response = await fetch(
+    `${GOOGLE_ADS_API_BASE_URL}/customers/${customerId}/googleAds:search`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+        "login-customer-id": managerCustomerId.replace(/-/g, ""),
+      },
+      body: JSON.stringify({ query }),
+    }
+  );
+
+  if (!response.ok) {
+    const errorData = await response.json();
+
+    throw new Error(
+      `Google Ads API error (${response.status}): ${JSON.stringify(errorData)}`
+    );
+  }
+
+  return response.json();
+}
