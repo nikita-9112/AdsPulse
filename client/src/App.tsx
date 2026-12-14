@@ -1,11 +1,22 @@
 
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
 
 import { AuthProvider } from "./features/auth/AuthContext";
 import Login from "./features/auth/login.tsx";
 import Register from "./features/auth/Register.tsx";
 import ProtectedRoute from "./features/auth/ProtectedRoute.tsx";
 import Dashboard from "./features/dashboard/Dashboard";
+
+
+import { GoogleAdsAccountProvider } from "./features/accounts/GoogleAdsAccountContext";
+
+function ProtectedLayout() {
+  return (
+    <GoogleAdsAccountProvider>
+      <Outlet />
+    </GoogleAdsAccountProvider>
+  );
+}
 
 function App() {
   return (
@@ -16,9 +27,11 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
-          {/* Protected Routes */}
-          <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<Dashboard />} />
+           {/* Protected Routes */}
+           <Route element={<ProtectedRoute />}>
+            <Route element={<ProtectedLayout />}>
+              <Route path="/" element={<Dashboard />} />
+            </Route>
           </Route>
         </Routes>
       </BrowserRouter>
