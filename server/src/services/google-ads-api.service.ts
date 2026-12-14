@@ -72,3 +72,49 @@ export async function listManagerClientAccounts(
 
   return response.json();
 }
+
+
+export async function listCampaigns(
+  userId: string,
+  customerId: string,
+  managerCustomerId: string
+
+) {
+  const accessToken = await getGoogleAdsAccessToken(userId);
+
+  const query = `
+    SELECT
+      campaign.id,
+      campaign.name,
+      campaign.status,
+      campaign.advertising_channel_type,
+      campaign.start_date_time,
+      campaign.end_date_time
+    FROM campaign
+    WHERE campaign.status != 'REMOVED'
+    ORDER BY campaign.id
+  `;
+
+  const response = await fetch(
+    `${GOOGLE_ADS_API_BASE_URL}/customers/${customerId}/googleAds:search`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+        "login-customer-id": managerCustomerId.replace(/-/g, ""),
+      },
+      body: JSON.stringify({ query }),
+    }
+  );
+
+  if (!response.ok) {
+    const errorData = await response.json();
+
+    throw new Error(
+      `Google Ads API error (${response.status}): ${JSON.stringify(errorData)}`
+    );
+  }
+
+  return response.json();
+}
