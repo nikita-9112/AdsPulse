@@ -11,7 +11,7 @@ export default function GoogleAdsAccountSelector() {
   } = useGoogleAdsAccount();
 
   if (accountsLoading) {
-    return <p>Loading Google Ads accounts...</p>;
+    return <p>Loading accounts...</p>;
   }
 
   if (accountsError) {
@@ -19,7 +19,7 @@ export default function GoogleAdsAccountSelector() {
   }
 
   if (clientAccounts.length === 0) {
-    return <p>No Client Accounts found. Connect a Google Ads account first.</p>;
+    return <p>No accounts found. Connect a Google Ads account first.</p>;
   }
 
   return (
@@ -28,7 +28,7 @@ export default function GoogleAdsAccountSelector() {
         htmlFor="google-ads-account"
         className="block text-sm font-medium text-gray-700"
       >
-        Select Google Ads Account
+        Select Ad Account
       </label>
 
       <select
@@ -40,21 +40,37 @@ export default function GoogleAdsAccountSelector() {
         {clientAccounts.map((account) => (
           <option key={account.id} value={account.id}>
             {account.descriptiveName || account.customerId}
+            {account.provider === "demo" ? " (DEMO)" : ""}
           </option>
         ))}
       </select>
 
       {selectedAccount && (
         <div className="space-y-1 text-sm text-gray-600">
+          <div className="flex items-center gap-2">
+            <p className="font-medium text-gray-800">
+              {selectedAccount.descriptiveName || "Ad Account"}
+            </p>
+
+            {selectedAccount.provider === "demo" && (
+              <span className="rounded bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
+                DEMO
+              </span>
+            )}
+          </div>
+
           <p>Customer ID: {selectedAccount.customerId}</p>
           <p>Currency: {selectedAccount.currencyCode || "N/A"}</p>
           <p>Time Zone: {selectedAccount.timeZone || "N/A"}</p>
-          <p>Google Ads Status: {selectedAccount.googleAdsStatus || "N/A"}</p>
+
+          {selectedAccount.provider === "google_ads" && (
+            <p>
+              Google Ads Status: {selectedAccount.googleAdsStatus || "N/A"}
+            </p>
+          )}
 
           {selectedAccount.isTestAccount && (
-            <p className="font-medium text-amber-700">
-              Test Account
-            </p>
+            <p className="font-medium text-amber-700">Test Account</p>
           )}
         </div>
       )}

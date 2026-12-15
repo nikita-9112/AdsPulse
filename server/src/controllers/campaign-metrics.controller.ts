@@ -49,12 +49,15 @@ export async function syncCampaignMetrics(
       where: {
         id: accountId,
         userId,
-        provider: "google_ads",
+        provider: {
+          in: ["google_ads", "demo"],
+        },
         isManager: false,
       },
       select: {
         id: true,
         customerId: true,
+        provider: true,
         managerCustomerId: true,
         currencyCode: true,
       },
@@ -64,6 +67,14 @@ export async function syncCampaignMetrics(
       return res.status(404).json({
         success: false,
         message: "Google Ads account not found",
+      });
+    }
+
+    if (account.provider === "demo") {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Demo metrics are already available. External synchronization is not required.",
       });
     }
 
@@ -205,11 +216,14 @@ export async function getCampaignMetrics(
       where: {
         id: accountId,
         userId,
-        provider: "google_ads",
+        provider: {
+          in: ["google_ads", "demo"],
+        },
         isManager: false,
       },
       select: {
         id: true,
+        provider: true,
       },
     });
 
@@ -232,7 +246,7 @@ export async function getCampaignMetrics(
         reportDate: {
           gte: startDate,
         },
-        source: "GOOGLE_ADS",
+        source: account.provider === "demo" ? "DEMO" : "GOOGLE_ADS",
       },
       include: {
         campaign: {

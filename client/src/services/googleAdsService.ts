@@ -33,6 +33,7 @@ export interface GoogleAdsAccount {
   googleAdsStatus: string | null;
   isTestAccount: boolean;
   lastSyncedAt: string | null;
+  provider: "google_ads" | "demo";
 }
 
 

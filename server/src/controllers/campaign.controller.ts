@@ -31,13 +31,16 @@ export async function getCampaigns(
       where: {
         id: accountId,
         userId,
-        provider: "google_ads",
+        provider: {
+          in: ["google_ads", "demo"],
+        },
         isManager: false,
       },
       select: {
         id: true,
         customerId: true,
         managerCustomerId: true,
+        provider: true,
       },
     });
 
@@ -45,6 +48,46 @@ export async function getCampaigns(
       return res.status(404).json({
         success: false,
         message: "Google Ads Client Account not found",
+      });
+    }
+
+    // Handle Demo Account
+    if (account.provider === "demo") {
+      const demoCampaigns = await prisma.campaign.findMany({
+        where: {
+          adAccountId: account.id,
+          source: "DEMO",
+        },
+        select: {
+          providerCampaignId: true,
+          name: true,
+          status: true,
+          advertisingChannelType: true,
+          startDate: true,
+          endDate: true,
+        },
+        orderBy: {
+          name: "asc",
+        },
+      });
+
+      const normalizedCampaigns = demoCampaigns.map((campaign) => ({
+        id: campaign.providerCampaignId,
+        name: campaign.name,
+        status: campaign.status,
+        advertisingChannelType: campaign.advertisingChannelType,
+        startDate: campaign.startDate?.toISOString().slice(0, 10) ?? null,
+        endDate: campaign.endDate?.toISOString().slice(0, 10) ?? null,
+      }));
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          accountId: account.id,
+          customerId: account.customerId,
+          totalCampaigns: normalizedCampaigns.length,
+          campaigns: normalizedCampaigns,
+        },
       });
     }
 
@@ -202,11 +245,14 @@ export async function getCampaignDetails(
       where: {
         id: accountId,
         userId,
-        provider: "google_ads",
+        provider: {
+          in: ["google_ads", "demo"],
+        },
         isManager: false,
       },
       select: {
         id: true,
+        provider: true,
         customerId: true,
         currencyCode: true,
       },
@@ -218,17 +264,19 @@ export async function getCampaignDetails(
         message: "Google Ads Client Account not found",
       });
     }
+    const dataSource =
+  account.provider === "demo" ? "DEMO" : "GOOGLE_ADS";
 
     const campaign = await prisma.campaign.findFirst({
       where: {
         adAccountId: account.id,
         providerCampaignId: campaignId,
-        source: "GOOGLE_ADS",
+        source: dataSource,
       },
       include: {
         metrics: {
           where: {
-            source: "GOOGLE_ADS",
+            source: dataSource,
           },
           orderBy: {
             reportDate: "desc",

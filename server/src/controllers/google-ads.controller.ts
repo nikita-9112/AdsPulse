@@ -319,7 +319,9 @@ export async function getSavedAdAccounts(
     const accounts = await prisma.adAccount.findMany({
       where: {
         userId,
-        provider: "google_ads",
+        provider: {
+          in: ["google_ads", "demo"],
+        },
       },
       select: {
         id: true,
@@ -333,6 +335,7 @@ export async function getSavedAdAccounts(
         googleAdsStatus: true,
         isTestAccount: true,
         lastSyncedAt: true,
+        provider: true,
       },
       orderBy: [
         { isManager: "desc" },
