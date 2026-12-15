@@ -6,6 +6,7 @@ import { startGoogleAdsOAuth} from "../../services/googleAdsService";
 
 import GoogleAdsAccountSelector from "../accounts/GoogleAdsAccountSelector";
 import CampaignPerformance from "../campaigns/CampaignPerformance";
+import CampaignList from "../campaigns/CampaignList";
 
 
 
@@ -65,19 +66,6 @@ function Dashboard() {
           Your campaign performance, all in one place.
         </p>
 
-
-      <div className="mt-8 rounded-xl border border-[#DADCE0] bg-white p-6 shadow-sm">
-        <h3 className="text-lg font-semibold">
-          Google Ads Account
-        </h3>
-
-        <GoogleAdsAccountSelector />
-      </div>
-
-      <CampaignPerformance />
-     
-
-
         <div className="mt-8 rounded-xl border border-[#DADCE0] bg-white p-6 shadow-sm">
           <h3 className="text-lg font-semibold">
             Dashboard Overview
@@ -87,6 +75,22 @@ function Dashboard() {
             Your advertising analytics workspace is ready.
           </p>
         </div>
+
+
+      <div className="mt-8 rounded-xl border border-[#DADCE0] bg-white p-6 shadow-sm">
+        <h3 className="text-lg font-semibold">
+          Google Ads Account
+        </h3>
+
+        <GoogleAdsAccountSelector />
+      </div>
+
+      <CampaignList />
+      <CampaignPerformance />
+     
+
+
+      
       </main>
     </div>
   );

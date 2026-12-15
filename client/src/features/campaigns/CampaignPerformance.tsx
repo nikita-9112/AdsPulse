@@ -11,6 +11,7 @@ import {
 
 import KPICards from "../analytics/KPICards";
 import { calculateCampaignKPIs } from "../analytics/kpi.utils";
+import PerformanceTrendChart from "../analytics/PerformanceTrendChart";
 
 export default function CampaignPerformance() {
   const { selectedAccount } = useGoogleAdsAccount();
@@ -100,6 +101,11 @@ export default function CampaignPerformance() {
       </div>
       <KPICards
         kpis={kpis}
+        currencyCode={selectedAccount.currencyCode}
+      />
+
+      <PerformanceTrendChart
+        metrics={metrics}
         currencyCode={selectedAccount.currencyCode}
       />
 
