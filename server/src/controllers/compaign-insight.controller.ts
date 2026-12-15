@@ -49,22 +49,49 @@ export async function generateInsights(
     });
   }
 
+  const account = await prisma.adAccount.findFirst({
+    where: {
+      id: accountId,
+      userId,
+      provider: {
+        in: ["google_ads", "demo"],
+      },
+      isManager: false,
+    },
+    select: {
+      id: true,
+      provider: true,
+    },
+  });
+  
+  if (!account) {
+    return res.status(404).json({
+      success: false,
+      message: "Ad Account not found",
+    });
+  }
+  
+  const dataSource =
+    account.provider === "demo" ? "DEMO" : "GOOGLE_ADS";
+
   try {
     const campaign = await prisma.campaign.findFirst({
       where: {
         providerCampaignId: campaignId,
-        source: "GOOGLE_ADS",
+        source:dataSource,
         adAccount: {
           id: accountId,
           userId,
-          provider: "google_ads",
+          provider: {
+            in: ["google_ads", "demo"],
+          },
           isManager: false,
         },
       },
       include: {
         metrics: {
           where: {
-            source: "GOOGLE_ADS",
+            source: dataSource,
             reportDate: {
               gte: new Date(
                 Date.now() - 30 * 24 * 60 * 60 * 1000
@@ -231,15 +258,42 @@ export async function getCampaignInsights(
     });
   }
 
+  const account = await prisma.adAccount.findFirst({
+    where: {
+      id: accountId,
+      userId,
+      provider: {
+        in: ["google_ads", "demo"],
+      },
+      isManager: false,
+    },
+    select: {
+      id: true,
+      provider: true,
+    },
+  });
+  
+  if (!account) {
+    return res.status(404).json({
+      success: false,
+      message: "Ad Account not found",
+    });
+  }
+  
+  const dataSource =
+    account.provider === "demo" ? "DEMO" : "GOOGLE_ADS";
+
   try {
     const campaign = await prisma.campaign.findFirst({
       where: {
         providerCampaignId: campaignId,
-        source: "GOOGLE_ADS",
+        source: dataSource,
         adAccount: {
           id: accountId,
           userId,
-          provider: "google_ads",
+          provider: {
+            in: ["google_ads", "demo"],
+          },
           isManager: false,
         },
       },
@@ -331,15 +385,41 @@ export async function updateInsightStatus(
     });
   }
 
+  const account = await prisma.adAccount.findFirst({
+    where: {
+      id: accountId,
+      userId,
+      provider: {
+        in: ["google_ads", "demo"],
+      },
+      isManager: false,
+    },
+    select: {
+      id: true,
+      provider: true,
+    },
+  });
+  
+  if (!account) {
+    return res.status(404).json({
+      success: false,
+      message: "Ad Account not found",
+    });
+  }
+  
+  const dataSource =
+    account.provider === "demo" ? "DEMO" : "GOOGLE_ADS";
   try {
     const campaign = await prisma.campaign.findFirst({
       where: {
         providerCampaignId: campaignId,
-        source: "GOOGLE_ADS",
+        source: dataSource,
         adAccount: {
           id: accountId,
           userId,
-          provider: "google_ads",
+          provider: {
+            in: ["google_ads", "demo"],
+          },
           isManager: false,
         },
       },
