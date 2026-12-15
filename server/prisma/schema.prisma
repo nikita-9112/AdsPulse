@@ -243,5 +243,6 @@ model CampaignInsight {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@index([campaignId, status])
+  @@unique([campaignId, insightType, ruleVersion, periodFrom, periodTo])
   @@map("campaign_insights")
 }

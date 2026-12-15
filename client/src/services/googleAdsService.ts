@@ -127,3 +127,117 @@ export async function getGoogleAdsCampaignDetails(
 
   return response.data.data as GoogleAdsCampaignDetails;
 }
+
+
+
+export type CampaignInsightStatus =
+  | "ACTIVE"
+  | "REVIEWED"
+  | "DISMISSED";
+
+export type CampaignInsightSeverity = "INFO" | "WARNING";
+
+export interface CampaignInsightEvidence {
+  impressions: number;
+  clicks: number;
+  conversions: number | null;
+  ctr: number | null;
+  conversionRate: number | null;
+}
+
+export interface CampaignInsight {
+  id: string;
+  campaignId: string;
+  insightType: string;
+  severity: CampaignInsightSeverity;
+  title: string;
+  explanation: string;
+  ruleVersion: string;
+  evidence: CampaignInsightEvidence;
+  periodFrom: string;
+  periodTo: string;
+  status: CampaignInsightStatus;
+  createdAt: string;
+}
+
+export interface CampaignInsightsResponse {
+  campaignId: string;
+  campaignName: string;
+  totalInsights: number;
+  insights: CampaignInsight[];
+}
+
+
+
+export interface CampaignInsightEvidence {
+  impressions: number;
+  clicks: number;
+  conversions: number | null;
+  ctr: number | null;
+  conversionRate: number | null;
+}
+
+export interface CampaignInsight {
+  id: string;
+  campaignId: string;
+  insightType: string;
+  severity: "INFO" | "WARNING";
+  title: string;
+  explanation: string;
+  ruleVersion: string;
+  evidence: CampaignInsightEvidence;
+  periodFrom: string;
+  periodTo: string;
+  status: "ACTIVE" | "REVIEWED" | "DISMISSED";
+  createdAt: string;
+}
+
+export interface CampaignInsightsResponse {
+  campaignId: string;
+  campaignName: string;
+  totalInsights: number;
+  insights: CampaignInsight[];
+}
+
+// Get saved insights
+export async function getCampaignInsights(
+  accountId: string,
+  campaignId: string
+): Promise<CampaignInsightsResponse> {
+  const response = await api.get(
+    `/accounts/${accountId}/campaigns/${campaignId}/insights`
+  );
+
+  return response.data.data as CampaignInsightsResponse;
+}
+
+// Generate new insights
+export async function generateCampaignInsights(
+  accountId: string,
+  campaignId: string
+) {
+  const response = await api.post(
+    `/accounts/${accountId}/campaigns/${campaignId}/insights/generate`
+  );
+
+  return response.data.data as {
+    campaignId: string;
+    totalInsights: number;
+    insights: CampaignInsight[];
+  };
+}
+
+// Update insight status
+export async function updateCampaignInsightStatus(
+  accountId: string,
+  campaignId: string,
+  insightId: string,
+  status: "REVIEWED" | "DISMISSED"
+): Promise<CampaignInsight> {
+  const response = await api.patch(
+    `/accounts/${accountId}/campaigns/${campaignId}/insights/${insightId}/status`,
+    { status }
+  );
+
+  return response.data.data as CampaignInsight;
+}

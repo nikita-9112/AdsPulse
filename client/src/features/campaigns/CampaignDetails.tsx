@@ -6,6 +6,7 @@ import KPICards from "../analytics/KPICards";
 import { calculateCampaignKPIs } from "../analytics/kpi.utils";
 
 import { useGoogleAdsAccount } from "../accounts/GoogleAdsAccountContext";import PerformanceTrendChart from "../analytics/PerformanceTrendChart";
+import CampaignInsights from "../insights/CampaignInsights";
 
 
 import {
@@ -154,6 +155,11 @@ function CampaignDetails() {
       <PerformanceTrendChart
         metrics={details.metrics}
         currencyCode={details.currencyCode}
+      />
+
+      <CampaignInsights
+        accountId={selectedAccount!.id}
+        campaignId={campaignId!}
       />
       <section className="space-y-4">
         <div>

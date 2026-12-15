@@ -159,7 +159,7 @@ export async function generateInsights(
         ruleVersion: RULE_VERSION,
         periodFrom,
         periodTo,
-        status: "ACTIVE",
+      
       },
     });
     const savedInsights = await prisma.$transaction(async (tx) => {
