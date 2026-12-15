@@ -2,6 +2,7 @@
 import type { Request, Response } from "express";
 
 import { prisma } from "../config/prisma.js";
+import { Prisma } from "../generated/prisma/client.js";
 
 import {
   generateCampaignInsights,
@@ -213,8 +214,18 @@ export async function generateInsights(
       },
     });
   } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      return res.status(200).json({
+        success: true,
+        message: "Insights have already been generated for this period.",
+      });
+    }
+  
     console.error("Failed to generate campaign insights:", error);
-
+  
     return res.status(500).json({
       success: false,
       message: "Unable to generate campaign insights",

@@ -5,7 +5,7 @@ import {
   generateInsights,
   getCampaignInsights,
   updateInsightStatus,
-} from "../controllers/compaign-insight.controller.js";
+} from "../controllers/campaign-insight.controller.js";
 import { validate } from "../middlewares/validate.middleware.js";
 import {
   updateInsightStatusSchema,
