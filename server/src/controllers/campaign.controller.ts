@@ -160,3 +160,124 @@ export async function getCampaigns(
     });
   }
 }
+
+
+export async function getCampaignDetails(
+  req: Request,
+  res: Response
+) {
+  const userId = res.locals.userId;
+
+  const accountId = Array.isArray(req.params.accountId)
+    ? req.params.accountId[0]
+    : req.params.accountId;
+
+  const campaignId = Array.isArray(req.params.campaignId)
+    ? req.params.campaignId[0]
+    : req.params.campaignId;
+
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+  }
+
+  if (!accountId || !/^[0-9a-fA-F-]{36}$/.test(accountId)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid account ID",
+    });
+  }
+
+  if (!campaignId || !/^\d+$/.test(campaignId)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid campaign ID",
+    });
+  }
+
+  try {
+    const account = await prisma.adAccount.findFirst({
+      where: {
+        id: accountId,
+        userId,
+        provider: "google_ads",
+        isManager: false,
+      },
+      select: {
+        id: true,
+        customerId: true,
+        currencyCode: true,
+      },
+    });
+
+    if (!account) {
+      return res.status(404).json({
+        success: false,
+        message: "Google Ads Client Account not found",
+      });
+    }
+
+    const campaign = await prisma.campaign.findFirst({
+      where: {
+        adAccountId: account.id,
+        providerCampaignId: campaignId,
+        source: "GOOGLE_ADS",
+      },
+      include: {
+        metrics: {
+          where: {
+            source: "GOOGLE_ADS",
+          },
+          orderBy: {
+            reportDate: "desc",
+          },
+          take: 30,
+        },
+      },
+    });
+
+    if (!campaign) {
+      return res.status(404).json({
+        success: false,
+        message: "Campaign not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        accountId: account.id,
+        customerId: account.customerId,
+        currencyCode: account.currencyCode,
+        campaign: {
+          id: campaign.providerCampaignId,
+          name: campaign.name,
+          status: campaign.status,
+          advertisingChannelType:
+            campaign.advertisingChannelType,
+          startDate: campaign.startDate,
+          endDate: campaign.endDate,
+        },
+        metrics: campaign.metrics.map((metric) => ({
+          reportDate: metric.reportDate,
+          impressions: metric.impressions.toString(),
+          clicks: metric.clicks.toString(),
+          costMicros: metric.costMicros?.toString() ?? null,
+          conversions: metric.conversions?.toString() ?? null,
+          conversionValue:
+            metric.conversionValue?.toString() ?? null,
+          currencyCode: metric.currencyCode,
+        })),
+      },
+    });
+  } catch (error) {
+    console.error("Failed to retrieve campaign details:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to retrieve campaign details",
+    });
+  }
+}

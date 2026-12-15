@@ -97,3 +97,32 @@ export async function getGoogleAdsCampaigns(
 
   return response.data.data.campaigns as GoogleAdsCampaign[];
 }
+
+
+export interface GoogleAdsCampaignDetails {
+  accountId: string;
+  customerId: string;
+  currencyCode: string | null;
+
+  campaign: {
+    id: string;
+    name: string;
+    status: string | null;
+    advertisingChannelType: string | null;
+    startDate: string | null;
+    endDate: string | null;
+  };
+
+  metrics: CampaignMetric[];
+}
+
+export async function getGoogleAdsCampaignDetails(
+  accountId: string,
+  campaignId: string
+): Promise<GoogleAdsCampaignDetails> {
+  const response = await api.get(
+    `/accounts/${accountId}/campaigns/${campaignId}`
+  );
+
+  return response.data.data as GoogleAdsCampaignDetails;
+}

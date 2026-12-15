@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-
+import { useNavigate } from "react-router-dom";
 import { useGoogleAdsAccount } from "../accounts/GoogleAdsAccountContext";
 
 import {
@@ -8,6 +8,7 @@ import {
 } from "../../services/googleAdsService";
 
 export default function CampaignList() {
+  const navigate = useNavigate();
   const { selectedAccount } = useGoogleAdsAccount();
 
   const [campaigns, setCampaigns] = useState<GoogleAdsCampaign[]>([]);
@@ -77,10 +78,11 @@ export default function CampaignList() {
 
             <tbody>
               {campaigns.map((campaign) => (
-                <tr
-                  key={campaign.id}
-                  className="border-t border-gray-100"
-                >
+               <tr
+               key={campaign.id}
+               onClick={() => navigate(`/campaigns/${campaign.id}`)}
+               className="border-t border-gray-100 cursor-pointer hover:bg-blue-50 transition-colors"
+             >
                   <td className="px-4 py-3 font-medium text-gray-900">
                     {campaign.name}
                   </td>
