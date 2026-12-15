@@ -12,6 +12,7 @@ import { errorHandler } from "./middlewares/error.middleware.js";
 import googleAdsRoutes from "./routes/google-ads.routes.js";
 import campaignRoutes from "./routes/campaign.routes.js";
 import campaignMetricsRoutes from "./routes/campaign-metrics.routes.js";
+import campaignInsightRoutes from "./routes/campaign-insight.routes.js";
 
 const app = express();
 app.use(helmet());
@@ -44,6 +45,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/google-ads", googleAdsRoutes);
 app.use("/api", campaignRoutes);
 app.use("/api", campaignMetricsRoutes);
+app.use("/api", campaignInsightRoutes);
 
 app.use(errorHandler);
 
