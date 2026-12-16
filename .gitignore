@@ -32,3 +32,6 @@ Thumbs.db
 server/prisma/*.db
 
 /src/generated/prisma
+
+# Generated report files
+server/storage/reports/
