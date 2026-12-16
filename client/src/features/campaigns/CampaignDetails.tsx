@@ -93,6 +93,20 @@ function CampaignDetails() {
       >
         ← Back to Dashboard
       </button>
+
+      <button
+        onClick={() =>
+          navigate("/reports", {
+            state: {
+              reportType: "CAMPAIGN",
+              campaignId: campaign.id,
+            },
+          })
+        }
+        className="inline-flex items-center gap-2 rounded-lg bg-[#1A73E8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1765CC] transition-colors"
+      >
+        Generate Campaign Report
+      </button>
       <div>
         <h1 className="text-2xl font-semibold text-gray-900">
           {campaign.name}

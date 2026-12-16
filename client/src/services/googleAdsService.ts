@@ -241,3 +241,74 @@ export async function updateCampaignInsightStatus(
 
   return response.data.data as CampaignInsight;
 }
+
+// report services:
+
+export type ReportType = "ACCOUNT" | "CAMPAIGN";
+export type ReportFormat = "CSV" | "PDF";
+export type ReportStatus = "QUEUED" | "READY" | "FAILED";
+
+export interface GeneratedReport {
+  id: string;
+  reportType: ReportType;
+  format: ReportFormat;
+  dateFrom: string;
+  dateTo: string;
+  status: ReportStatus;
+  createdAt: string;
+  downloadUrl: string | null;
+}
+
+export interface CreateReportPayload {
+  reportType: ReportType;
+  format: ReportFormat;
+  dateFrom: string;
+  dateTo: string;
+  campaignId?: string;
+}
+
+export interface ReportsHistoryResponse {
+  totalReports: number;
+  reports: GeneratedReport[];
+}
+
+// Generate a new report
+export async function createReport(
+  accountId: string,
+  payload: CreateReportPayload
+) {
+  const response = await api.post(
+    `/accounts/${accountId}/reports`,
+    payload
+  );
+
+  return response.data.data as GeneratedReport & {
+    downloadUrl: string;
+  };
+}
+
+// Get report history
+export async function getReports(
+  accountId: string
+): Promise<ReportsHistoryResponse> {
+  const response = await api.get(
+    `/accounts/${accountId}/reports`
+  );
+
+  return response.data.data as ReportsHistoryResponse;
+}
+
+// Download generated report
+export async function downloadReport(
+  accountId: string,
+  reportId: string
+): Promise<Blob> {
+  const response = await api.get(
+    `/accounts/${accountId}/reports/${reportId}/download`,
+    {
+      responseType: "blob",
+    }
+  );
+
+  return response.data as Blob;
+}

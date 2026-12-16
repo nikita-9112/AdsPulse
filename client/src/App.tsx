@@ -7,6 +7,7 @@ import Register from "./features/auth/Register.tsx";
 import ProtectedRoute from "./features/auth/ProtectedRoute.tsx";
 import Dashboard from "./features/dashboard/Dashboard";
 import CampaignDetails from "./features/campaigns/CampaignDetails";
+import Reports from "./features/reports/Reports";
 
 
 import { GoogleAdsAccountProvider } from "./features/accounts/GoogleAdsAccountContext";
@@ -34,6 +35,7 @@ function App() {
               <Route path="/" element={<Dashboard />} />
               <Route path="/campaigns/:campaignId" element=     {<CampaignDetails />}
               />
+              <Route path="/reports" element={<Reports />} />
             </Route>
           </Route>
         </Routes>

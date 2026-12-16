@@ -33,28 +33,44 @@ function Dashboard() {
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-[#202124]">
-      <header className="bg-white border-b border-[#DADCE0] px-8 py-5">
-        <h1 className="text-2xl font-bold text-[#1A73E8]">
-          AdsPulse
-        </h1>
+      <header className="bg-white border-b border-[#DADCE0] px-4 sm:px-8 py-5">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
 
-        <p className="mt-1 text-sm text-[#5F6368]">
-          Advertising Campaign Analytics & Optimization Platform
-        </p>
+          <div>
+            <h1 className="text-2xl font-bold text-[#1A73E8]">
+              AdsPulse
+            </h1>
 
-        <button
-          onClick={handleLogout}
-          className="rounded-lg border border-[#DADCE0] px-4 py-2 text-sm font-medium text-[#202124] hover:bg-[#F8F9FA]"
-        >
-          Logout
-        </button>
+            <p className="mt-1 text-sm text-[#5F6368]">
+              Advertising Campaign Analytics & Optimization Platform
+            </p>
+          </div>
 
-        <button
-          onClick={handleConnectGoogleAds}
-          className="rounded-lg bg-[#1A73E8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1765CC]"
-        >
-          Connect Google Ads
-        </button>
+          <div className="flex flex-wrap items-center gap-3">
+
+            <button
+              onClick={() => navigate("/reports")}
+              className="rounded-lg border border-[#DADCE0] px-4 py-2 text-sm font-medium text-[#1A73E8] hover:bg-blue-50"
+            >
+              Reports & Export
+            </button>
+
+            <button
+              onClick={handleConnectGoogleAds}
+              className="rounded-lg bg-[#1A73E8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1765CC]"
+            >
+              Connect Google Ads
+            </button>
+
+            <button
+              onClick={handleLogout}
+              className="rounded-lg border border-[#DADCE0] px-4 py-2 text-sm font-medium text-[#202124] hover:bg-[#F8F9FA]"
+            >
+              Logout
+            </button>
+
+          </div>
+        </div>
       </header>
 
       <main className="p-8">
