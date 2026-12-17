@@ -20,6 +20,8 @@ const app = express();
 app.use(helmet());
 app.use(cookieParser());
 
+
+const isProduction = process.env.NODE_ENV === "production";
 app.use(
   cors({
     origin: process.env.CLIENT_URL || "http://localhost:5173",
@@ -35,8 +37,8 @@ app.use(
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: false,
-      sameSite: "lax",
+      secure: isProduction? true: false,
+      sameSite:isProduction? "none":"lax",
       maxAge: 15 * 60 * 1000,
     },
   })
