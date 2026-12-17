@@ -1,255 +1,462 @@
-# AdsPulse --- Database Schema
+# AdsPulse — Database Schema
 
-**Version:** 1.0\
-**Database:** PostgreSQL\
-**ORM:** Prisma (planned)
+**Version:** 1.0  
+**Status:** Implemented  
+**Database:** PostgreSQL (Neon)  
+**ORM:** Prisma 7
+
+This document describes the implemented Prisma data model used by AdsPulse. It covers database models, PostgreSQL types, relationships, defaults, indexes, and unique constraints.
+
+The source of truth for the database structure is `server/prisma/schema.prisma`.
 
 ## 1. Design goals
 
--   Keep users, connected advertising accounts, credentials, campaign
-    metadata, daily metrics, sync history, reports, and insights
-    distinct.
--   Enforce referential integrity.
--   Prevent cross-user data access.
--   Support repeatable synchronization through unique keys and upserts.
--   Avoid storing unnecessary personal or provider data.
+- Separate users, advertising accounts, OAuth credentials, campaigns, metrics, reports, sync logs, and insights.
+- Enforce referential integrity through foreign-key relationships.
+- Associate advertising accounts and application resources with their owners.
+- Prevent duplicate campaign and metric records through unique constraints.
+- Support repeatable metric synchronization.
+- Store Google Ads OAuth refresh tokens in encrypted form.
+- Keep demo and Google Ads data distinguishable through explicit data-source values.
 
 ## 2. Entity relationship overview
 
-``` text
-users
-  |----< ad_accounts
-  |       |---- 1 oauth_credentials
-  |       |----< campaigns
-  |       |       |----< campaign_metrics
-  |       |       |----< campaign_insights
-  |       |----< sync_logs
-  |       |----< generated_reports
-  |
-  |----< campaign_insights (creator/owner reference as needed)
+The implemented database contains nine Prisma models:
+
+1. `User`
+2. `AdAccount`
+3. `OAuthCredential`
+4. `Campaign`
+5. `CampaignMetric`
+6. `SyncLog`
+7. `GeneratedReport`
+8. `CampaignInsight`
+
+Correction: The list above contains eight models. The Prisma schema currently defines **8 models and 9 enums**.
+
+### Entity relationships
+
+```text
+User
+ ├── AdAccount (one-to-many)
+ │    ├── Campaign (one-to-many)
+ │    │    ├── CampaignMetric (one-to-many)
+ │    │    └── CampaignInsight (one-to-many)
+ │    ├── SyncLog (one-to-many)
+ │    └── GeneratedReport (one-to-many)
+ ├── OAuthCredential (one-to-many)
+ └── GeneratedReport (one-to-many)
 ```
 
-An OAuth credential may be associated with a user and a provider
-connection; the exact cardinality should be finalized when implementing
-multiple Google identities or manager accounts.
+### Relationship details
 
-## 3. Tables
+| Relationship | Cardinality | Description |
+|---|---|---|
+| User → AdAccount | One-to-many | A user can own multiple advertising accounts. |
+| User → OAuthCredential | One-to-many | A user can have provider credentials. |
+| User → GeneratedReport | One-to-many | A user can generate multiple reports. |
+| AdAccount → Campaign | One-to-many | An account contains multiple campaigns. |
+| AdAccount → SyncLog | One-to-many | An account can have multiple synchronization records. |
+| AdAccount → GeneratedReport | One-to-many | An account can have multiple reports. |
+| Campaign → CampaignMetric | One-to-many | A campaign has daily performance records. |
+| Campaign → CampaignInsight | One-to-many | A campaign can have multiple generated insights. |
 
-### 3.1 `users`
+OAuth credentials are associated with users, not directly with advertising accounts.
 
-  Column          Type           Rules
-  --------------- -------------- ------------------------------------------
-  id              UUID           Primary key
-  email           VARCHAR(320)   Required; unique after normalization
-  password_hash   TEXT           Nullable if using external identity only
-  display_name    VARCHAR(160)   Optional
-  auth_provider   VARCHAR(40)    e.g. local/google
-  created_at      TIMESTAMPTZ    Required
-  updated_at      TIMESTAMPTZ    Required
+## 3. Enums
 
-Do not store plaintext passwords. Use a modern password hashing
-algorithm if local passwords are supported.
+The Prisma schema defines nine enums.
 
-### 3.2 `ad_accounts`
+| Enum | Values | Purpose |
+|---|---|---|
+| `AuthProvider` | `LOCAL`, `GOOGLE` | User authentication provider |
+| `ConnectionStatus` | `CONNECTED`, `DISCONNECTED`, `ERROR` | Advertising account connection state |
+| `DataSource` | `DEMO`, `GOOGLE_ADS` | Origin of campaign and metric data |
+| `SyncStatus` | `QUEUED`, `RUNNING`, `SUCCESS`, `FAILED` | Synchronization status |
+| `ReportType` | `ACCOUNT`, `CAMPAIGN` | Report scope |
+| `ReportFormat` | `CSV`, `PDF` | Generated report format |
+| `ReportStatus` | `QUEUED`, `READY`, `FAILED` | Report generation status |
+| `InsightSeverity` | `INFO`, `WARNING` | Insight severity |
+| `InsightStatus` | `ACTIVE`, `REVIEWED`, `DISMISSED` | Insight review state |
 
-  Column              Type           Rules
-  ------------------- -------------- ---------------------------------------
-  id                  UUID           Primary key
-  user_id             UUID           FK → users.id
-  provider            VARCHAR(40)    Required; initially `google_ads`
-  customer_id         VARCHAR(32)    Provider customer ID; store as string
-  descriptive_name    VARCHAR(255)   Nullable
-  currency_code       CHAR(3)        Nullable until retrieved
-  time_zone           VARCHAR(80)    Nullable until retrieved
-  connection_status   VARCHAR(30)    connected/disconnected/error
-  last_synced_at      TIMESTAMPTZ    Nullable
-  created_at          TIMESTAMPTZ    Required
-  updated_at          TIMESTAMPTZ    Required
+## 4. Database models
 
-Constraints: - Unique `(user_id, provider, customer_id)` for the initial
-single-owner model. - Index `(user_id, provider)`. - If multi-user
-account sharing is added, replace the simple ownership design with an
-explicit membership/access table.
+### 4.1 User
 
-### 3.3 `oauth_credentials`
+Table: `users`
 
-  -------------------------------------------------------------------------
-  Column                    Type                    Rules
-  ------------------------- ----------------------- -----------------------
-  id                        UUID                    Primary key
+Stores AdsPulse application user information.
 
-  user_id                   UUID                    FK → users.id
+| Prisma field | PostgreSQL type | Rules |
+|---|---|---|
+| `id` | UUID | Primary key, generated UUID |
+| `email` | VARCHAR(320) | Required, unique |
+| `passwordHash` | TEXT | Nullable |
+| `displayName` | VARCHAR(160) | Nullable |
+| `authProvider` | AuthProvider | Default `LOCAL` |
+| `createdAt` | TIMESTAMPTZ(6) | Default current timestamp |
+| `updatedAt` | TIMESTAMPTZ(6) | Automatically updated |
 
-  provider                  VARCHAR(40)             Required
+Database column mappings use snake_case, such as `password_hash`, `display_name`, and `created_at`.
 
-  encrypted_refresh_token   TEXT                    Required; encrypted by
-                                                    application/KMS
+Relationships:
 
-  scopes                    TEXT\[\]                Granted scopes
+- One-to-many with `AdAccount`.
+- One-to-many with `OAuthCredential`.
+- One-to-many with `GeneratedReport`.
 
-  token_key_version         VARCHAR(40)             Optional key rotation
-                                                    metadata
+Security: Passwords are stored as bcrypt hashes, not plaintext passwords.
 
-  created_at                TIMESTAMPTZ             Required
+### 4.2 AdAccount
 
-  updated_at                TIMESTAMPTZ             Required
+Table: `ad_accounts`
 
-  revoked_at                TIMESTAMPTZ             Nullable
-  -------------------------------------------------------------------------
+Stores connected Google Ads and demo advertising account information.
 
-Security: - Never store access tokens unless there is a clear need; keep
-them short-lived and server-side. - Never expose credentials in API
-responses. - Do not log token values. - Restrict database and
-key-management access.
+| Prisma field | PostgreSQL type | Rules |
+|---|---|---|
+| `id` | UUID | Primary key |
+| `userId` | UUID | Foreign key to `users.id` |
+| `provider` | VARCHAR(40) | Default `google_ads` |
+| `customerId` | VARCHAR(32) | Required |
+| `descriptiveName` | VARCHAR(255) | Nullable |
+| `currencyCode` | CHAR(3) | Nullable |
+| `timeZone` | VARCHAR(80) | Nullable |
+| `isManager` | BOOLEAN | Default `false` |
+| `managerCustomerId` | VARCHAR(32) | Nullable |
+| `googleAdsStatus` | VARCHAR(30) | Nullable |
+| `isTestAccount` | BOOLEAN | Default `false` |
+| `connectionStatus` | ConnectionStatus | Default `DISCONNECTED` |
+| `lastSyncedAt` | TIMESTAMPTZ(6) | Nullable |
+| `createdAt` | TIMESTAMPTZ(6) | Default current timestamp |
+| `updatedAt` | TIMESTAMPTZ(6) | Automatically updated |
 
-### 3.4 `campaigns`
+Relationships:
 
-  Column                     Type           Rules
-  -------------------------- -------------- ---------------------------
-  id                         UUID           Primary key
-  ad_account_id              UUID           FK → ad_accounts.id
-  provider_campaign_id       VARCHAR(64)    Required; store as string
-  name                       VARCHAR(255)   Required
-  status                     VARCHAR(40)    Nullable/provider value
-  advertising_channel_type   VARCHAR(60)    Nullable
-  start_date                 DATE           Nullable
-  end_date                   DATE           Nullable
-  source                     VARCHAR(20)    `demo` or `google_ads`
-  created_at                 TIMESTAMPTZ    Required
-  updated_at                 TIMESTAMPTZ    Required
+- Many-to-one with `User`.
+- One-to-many with `Campaign`.
+- One-to-many with `SyncLog`.
+- One-to-many with `GeneratedReport`.
 
-Constraint: unique `(ad_account_id, provider_campaign_id, source)`.
+Constraints:
 
-### 3.5 `campaign_metrics`
+- Unique combination of `userId`, `provider`, and `customerId`.
+- Index on `[userId, provider]`.
+- Index on `[userId, provider, managerCustomerId]`.
 
-Store one row per campaign, reporting date, and metric-source context.
+The `provider` field distinguishes the account provider. Demo records use the demo provider, while Google Ads records use the Google Ads provider.
 
-  Column             Type             Rules
-  ------------------ ---------------- ------------------------
-  id                 UUID             Primary key
-  campaign_id        UUID             FK → campaigns.id
-  report_date        DATE             Required
-  impressions        BIGINT           Non-negative
-  clicks             BIGINT           Non-negative
-  cost_micros        BIGINT           Nullable/non-negative
-  conversions        NUMERIC(20, 6)   Nullable/non-negative
-  conversion_value   NUMERIC(20, 6)   Nullable/non-negative
-  currency_code      CHAR(3)          Nullable
-  source             VARCHAR(20)      `demo` or `google_ads`
-  fetched_at         TIMESTAMPTZ      Required
+### 4.3 OAuthCredential
 
-Constraint: unique `(campaign_id, report_date, source)`. Indexes: -
-`(campaign_id, report_date)` - `(report_date)` - Consider account-level
-query optimization after measuring actual workloads.
+Table: `oauth_credentials`
 
-Store raw monetary values in a documented unit. For Google Ads cost,
-preserve `cost_micros` and convert to display currency by dividing by
-1,000,000. Do not mix currencies in aggregate totals without conversion.
+Stores encrypted OAuth refresh-token information.
 
-### 3.6 `sync_logs`
+| Prisma field | PostgreSQL type | Rules |
+|---|---|---|
+| `id` | UUID | Primary key |
+| `userId` | UUID | Foreign key to `users.id` |
+| `provider` | VARCHAR(40) | Required |
+| `encryptedRefreshToken` | TEXT | Required |
+| `scopes` | TEXT[] | Default empty array |
+| `tokenKeyVersion` | VARCHAR(40) | Nullable |
+| `revokedAt` | TIMESTAMPTZ(6) | Nullable |
+| `createdAt` | TIMESTAMPTZ(6) | Default current timestamp |
+| `updatedAt` | TIMESTAMPTZ(6) | Automatically updated |
 
-  Column              Type          Rules
-  ------------------- ------------- -------------------------------
-  id                  UUID          Primary key
-  ad_account_id       UUID          FK → ad_accounts.id
-  status              VARCHAR(20)   queued/running/success/failed
-  started_at          TIMESTAMPTZ   Required
-  finished_at         TIMESTAMPTZ   Nullable
-  records_processed   INTEGER       Non-negative
-  error_code          VARCHAR(80)   Nullable
-  error_summary       TEXT          Sanitized; nullable
-  request_id          VARCHAR(80)   Nullable
+Relationship:
 
-Indexes: `(ad_account_id, started_at DESC)`, `(status, started_at)`.
+- Many-to-one with `User`.
 
-Never store access tokens, refresh tokens, authorization codes, or full
-sensitive provider payloads in sync logs.
+Constraints:
 
-### 3.7 `generated_reports`
+- Unique combination of `userId` and `provider`.
 
-  Column          Type          Rules
-  --------------- ------------- -------------------------------------------------
-  id              UUID          Primary key
-  user_id         UUID          FK → users.id
-  ad_account_id   UUID          FK → ad_accounts.id
-  report_type     VARCHAR(40)   account/campaign
-  format          VARCHAR(10)   csv/pdf
-  date_from       DATE          Required
-  date_to         DATE          Required
-  storage_key     TEXT          Nullable; avoid public URLs for private reports
-  status          VARCHAR(20)   queued/ready/failed
-  created_at      TIMESTAMPTZ   Required
-  expires_at      TIMESTAMPTZ   Nullable
+Security:
 
-Validate that `date_from <= date_to` and that the user is authorized for
-the account.
+- Refresh tokens are encrypted using AES-256-GCM before storage.
+- The encryption key is maintained separately from the database.
+- Plaintext refresh tokens must never be exposed through API responses or logs.
+- `tokenKeyVersion` provides a field for tracking encryption-key versions.
 
-### 3.8 `campaign_insights`
+### 4.4 Campaign
 
-  Column         Type           Rules
-  -------------- -------------- ----------------------------------------
-  id             UUID           Primary key
-  campaign_id    UUID           FK → campaigns.id
-  insight_type   VARCHAR(60)    Required
-  severity       VARCHAR(20)    info/warning
-  title          VARCHAR(180)   Required
-  explanation    TEXT           Required
-  rule_version   VARCHAR(30)    Required
-  evidence       JSONB          Structured metric evidence; no secrets
-  period_from    DATE           Required
-  period_to      DATE           Required
-  status         VARCHAR(20)    active/reviewed/dismissed
-  created_at     TIMESTAMPTZ    Required
+Table: `campaigns`
 
-Use JSONB only for bounded, structured evidence; do not use it as a
-substitute for relational columns.
+Stores normalized advertising campaign information.
 
-## 4. Relationships and ownership
+| Prisma field | PostgreSQL type | Rules |
+|---|---|---|
+| `id` | UUID | Primary key |
+| `adAccountId` | UUID | Foreign key to `ad_accounts.id` |
+| `providerCampaignId` | VARCHAR(64) | Required |
+| `name` | VARCHAR(255) | Required |
+| `status` | VARCHAR(40) | Nullable |
+| `advertisingChannelType` | VARCHAR(60) | Nullable |
+| `startDate` | DATE | Nullable |
+| `endDate` | DATE | Nullable |
+| `source` | DataSource | Required |
+| `createdAt` | TIMESTAMPTZ(6) | Default current timestamp |
+| `updatedAt` | TIMESTAMPTZ(6) | Automatically updated |
 
--   `users` owns `ad_accounts` in the MVP.
--   Every campaign belongs to an account.
--   Every metric belongs to a campaign.
--   Every report belongs to both a user and an account.
--   Every account-scoped query must verify
-    `ad_accounts.user_id = authenticated_user.id`.
--   Consider cascading deletes carefully. Credential deletion should be
-    explicit and secure; preserve audit records only where policy and
-    product requirements permit.
+Relationships:
 
-## 5. Metric definitions
+- Many-to-one with `AdAccount`.
+- One-to-many with `CampaignMetric`.
+- One-to-many with `CampaignInsight`.
 
--   CTR (%) = clicks / impressions × 100.
--   Average CPC = cost / clicks.
--   Conversion rate (%) = conversions / clicks × 100.
--   CPA = cost / conversions.
--   ROAS = conversion value / cost.
+Constraints:
 
-Return `null` when the denominator is zero or the required source value
-is unavailable. Distinguish "no data" from a real zero.
+- Unique combination of `adAccountId`, `providerCampaignId`, and `source`.
 
-## 6. Migration and integrity rules
+**Important identifier distinction:**
 
--   Use versioned migrations; do not edit production schema manually.
--   Add foreign keys, unique constraints, and check constraints.
--   Validate non-negative counts and costs.
--   Use transactions for related synchronization writes.
--   Use upsert keys to make sync repeatable.
--   Store provider IDs as strings to avoid integer precision or
-    formatting issues.
--   Define retention and deletion policies before production launch.
+- `id` is the internal AdsPulse UUID.
+- `providerCampaignId` is the external campaign identifier.
 
-## 7. Initial Prisma modeling notes
+Application-level routes and database relationships use the internal UUID.
 
-The final Prisma schema should use: - `String @db.Uuid` or Prisma
-`String` with PostgreSQL UUID mapping for UUID keys. - `BigInt` for
-impressions, clicks, and micros. - `Decimal` for conversions and
-conversion value where fractional values are possible. -
-`DateTime @db.Timestamptz` for timestamps. - `DateTime @db.Date` for
-report dates. - Explicit `@@unique`, `@@index`, and relation
-definitions.
+### 4.5 CampaignMetric
 
-This document is the logical schema specification; the executable
-`schema.prisma` and migrations are created during the database
-implementation phase.
+Table: `campaign_metrics`
 
-![data schema drawing](mermaid-diagram.png)
+Stores daily campaign performance metrics.
+
+| Prisma field | PostgreSQL type | Rules |
+|---|---|---|
+| `id` | UUID | Primary key |
+| `campaignId` | UUID | Foreign key to `campaigns.id` |
+| `reportDate` | DATE | Required |
+| `impressions` | BIGINT | Default `0` |
+| `clicks` | BIGINT | Default `0` |
+| `costMicros` | BIGINT | Nullable |
+| `conversions` | DECIMAL(20,6) | Nullable |
+| `conversionValue` | DECIMAL(20,6) | Nullable |
+| `currencyCode` | CHAR(3) | Nullable |
+| `source` | DataSource | Required |
+| `fetchedAt` | TIMESTAMPTZ(6) | Default current timestamp |
+
+Relationship:
+
+- Many-to-one with `Campaign`.
+
+Constraints:
+
+- Unique combination of `campaignId`, `reportDate`, and `source`.
+- Index on `[campaignId, reportDate]`.
+- Index on `[reportDate]`.
+
+Metric storage notes:
+
+- Impressions and clicks use `BIGINT`.
+- Monetary cost is stored in micros using `costMicros`.
+- Google Ads cost in micros is converted into currency units by dividing by 1,000,000.
+- Conversion values use decimal precision.
+- The source field distinguishes demo metrics from Google Ads metrics.
+
+### 4.6 SyncLog
+
+Table: `sync_logs`
+
+Stores account-level synchronization records.
+
+| Prisma field | PostgreSQL type | Rules |
+|---|---|---|
+| `id` | UUID | Primary key |
+| `adAccountId` | UUID | Foreign key to `ad_accounts.id` |
+| `status` | SyncStatus | Default `QUEUED` |
+| `startedAt` | TIMESTAMPTZ(6) | Default current timestamp |
+| `finishedAt` | TIMESTAMPTZ(6) | Nullable |
+| `recordsProcessed` | INTEGER | Default `0` |
+| `errorCode` | VARCHAR(80) | Nullable |
+| `errorSummary` | TEXT | Nullable |
+| `requestId` | VARCHAR(80) | Nullable |
+
+Relationship:
+
+- Many-to-one with `AdAccount`.
+
+Indexes:
+
+- `[adAccountId, startedAt]`
+- `[status, startedAt]`
+
+Security: Sensitive OAuth credentials, access tokens, refresh tokens, and authorization codes must not be stored in synchronization logs.
+
+### 4.7 GeneratedReport
+
+Table: `generated_reports`
+
+Stores metadata for generated account and campaign reports.
+
+| Prisma field | PostgreSQL type | Rules |
+|---|---|---|
+| `id` | UUID | Primary key |
+| `userId` | UUID | Foreign key to `users.id` |
+| `adAccountId` | UUID | Foreign key to `ad_accounts.id` |
+| `reportType` | ReportType | Required |
+| `format` | ReportFormat | Required |
+| `dateFrom` | DATE | Required |
+| `dateTo` | DATE | Required |
+| `storageKey` | TEXT | Nullable |
+| `status` | ReportStatus | Default `QUEUED` |
+| `createdAt` | TIMESTAMPTZ(6) | Default current timestamp |
+| `expiresAt` | TIMESTAMPTZ(6) | Nullable |
+
+Relationships:
+
+- Many-to-one with `User`.
+- Many-to-one with `AdAccount`.
+
+Index:
+
+- `[userId, createdAt]`
+
+The model stores report metadata and a nullable storage key. Generated report files are currently stored on the backend's local filesystem.
+
+The database model does not contain a separate `campaignId` field for campaign reports. Campaign-specific report generation uses the campaign relationship and request validation in the backend.
+
+### 4.8 CampaignInsight
+
+Table: `campaign_insights`
+
+Stores generated rule-based campaign insights.
+
+| Prisma field | PostgreSQL type | Rules |
+|---|---|---|
+| `id` | UUID | Primary key |
+| `campaignId` | UUID | Foreign key to `campaigns.id` |
+| `insightType` | VARCHAR(60) | Required |
+| `severity` | InsightSeverity | Required |
+| `title` | VARCHAR(180) | Required |
+| `explanation` | TEXT | Required |
+| `ruleVersion` | VARCHAR(30) | Required |
+| `evidence` | JSONB | Nullable |
+| `periodFrom` | DATE | Required |
+| `periodTo` | DATE | Required |
+| `status` | InsightStatus | Default `ACTIVE` |
+| `createdAt` | TIMESTAMPTZ(6) | Default current timestamp |
+
+Relationship:
+
+- Many-to-one with `Campaign`.
+
+Constraints:
+
+- Unique combination of `campaignId`, `insightType`, `ruleVersion`, `periodFrom`, and `periodTo`.
+- Index on `[campaignId, status]`.
+
+The `evidence` field stores structured metric information used to explain the generated insight.
+
+## 5. Referential integrity and deletion behavior
+
+The Prisma schema defines the following cascade-delete relationships:
+
+| Parent | Child | On delete |
+|---|---|---|
+| User | AdAccount | Cascade |
+| User | OAuthCredential | Cascade |
+| User | GeneratedReport | Cascade |
+| AdAccount | Campaign | Cascade |
+| AdAccount | SyncLog | Cascade |
+| AdAccount | GeneratedReport | Cascade |
+| Campaign | CampaignMetric | Cascade |
+| Campaign | CampaignInsight | Cascade |
+
+Deleting a parent record can therefore remove its dependent records through the configured cascade relationships.
+
+Credential deletion and user deletion should be handled carefully in accordance with the application's security and data-retention requirements.
+
+## 6. Important database constraints and indexes
+
+The schema defines these unique constraints:
+
+| Model | Unique fields |
+|---|---|
+| User | `email` |
+| AdAccount | `userId`, `provider`, `customerId` |
+| OAuthCredential | `userId`, `provider` |
+| Campaign | `adAccountId`, `providerCampaignId`, `source` |
+| CampaignMetric | `campaignId`, `reportDate`, `source` |
+| CampaignInsight | `campaignId`, `insightType`, `ruleVersion`, `periodFrom`, `periodTo` |
+
+The schema also defines query indexes for account ownership, account manager relationships, campaign metrics, synchronization logs, report history, and campaign insight status.
+
+These indexes support common database access patterns without requiring unnecessary indexes on every field.
+
+## 7. Metric definitions
+
+AdsPulse uses the following KPI calculations:
+
+| Metric | Formula |
+|---|---|
+| CTR (%) | Clicks / Impressions × 100 |
+| Average CPC | Cost / Clicks |
+| Conversion Rate (%) | Conversions / Clicks × 100 |
+| CPA | Cost / Conversions |
+| ROAS | Conversion Value / Cost |
+
+When the denominator is zero or the required source value is unavailable, the corresponding calculated value should be represented as unavailable (`null`) rather than as a misleading zero.
+
+Currency codes are stored with metric records so that monetary values can be interpreted using the appropriate account currency.
+
+## 8. Prisma implementation
+
+The executable schema is maintained at:
+
+`server/prisma/schema.prisma`
+
+The Prisma Client generator is configured as:
+
+```prisma
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+```
+
+The datasource uses PostgreSQL.
+
+The generated Prisma Client is placed in:
+
+`server/src/generated/prisma`
+
+Prisma provides typed database access to the backend application.
+
+The generated client is a build artifact and should not be treated as manually maintained schema source code.
+
+## 9. Data integrity considerations
+
+The implemented schema provides:
+
+- UUID primary keys.
+- Foreign-key relationships.
+- Unique constraints for important application records.
+- Indexes for common query patterns.
+- Explicit PostgreSQL date and timestamp mappings.
+- BigInt and Decimal types for performance metrics.
+- Enum types for controlled application states.
+- Cascade behavior for dependent records.
+
+The current schema does not explicitly declare database CHECK constraints for non-negative impressions, clicks, costs, or date ordering. These validations must be enforced through application logic where required.
+
+## 10. Known schema limitations and future considerations
+
+The current MVP schema may be extended in the future to support:
+
+- Explicit account membership and multi-user sharing.
+- More detailed OAuth connection management across multiple Google identities.
+- Persistent object-storage metadata for reports.
+- More detailed synchronization audit information.
+- Additional reporting and analytics requirements.
+
+These are future considerations and are not represented as implemented schema features.
+
+## 11. Database diagram
+
+The database relationship diagram is maintained in:
+
+`docs/entity-relationship-diagram.png`
+
+The diagram should represent the current Prisma model relationships and be kept synchronized with `server/prisma/schema.prisma`.
+

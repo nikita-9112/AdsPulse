@@ -1,365 +1,483 @@
-# AdsPulse --- Development Roadmap
+# AdsPulse — Development Roadmap
 
-**Version:** 1.0\
-**Approach:** Build a working, testable MVP first; integrate live Google
-Ads data after the foundation is reliable.
+**Version:** 2.0
+**Project status:** MVP implemented; deployment and production-readiness work remain.
+**Approach:** Build a working, testable analytics MVP first, then integrate Google Ads and prepare the application for production.
+
+## Progress status
+
+| Status              | Meaning                                                                          |
+| ------------------- | -------------------------------------------------------------------------------- |
+| Completed           | Core work implemented and verified against available evidence.                   |
+| Partially completed | Core implementation exists, but some acceptance criteria or verification remain. |
+| Pending             | Work has not yet been completed.                                                 |
+
+This roadmap reflects the actual implementation. A completed code feature does not automatically mean production deployment or production Google Ads access has been verified.
 
 ## Working rules
 
--   Complete and verify the current phase before moving to the next.
--   Commit small, meaningful changes to Git.
--   Never commit `.env`, secrets, OAuth tokens, or real customer data.
--   Keep demo data visibly labelled.
--   Write tests alongside business logic.
--   Update this roadmap and the README when scope or decisions change.
--   Do not claim a feature is complete until its acceptance criteria
-    pass.
+- Complete and verify work before marking it completed.
+- Commit small, meaningful changes to Git.
+- Never commit `.env`, secrets, OAuth tokens, or real customer data.
+- Keep demo data visibly labelled.
+- Write tests for important business logic and APIs.
+- Keep documentation synchronized with actual implementation.
+- Distinguish implemented features from planned improvements.
+- Do not claim production readiness without deployment and verification evidence.
 
-## Phase 0 --- Product definition and planning
+---
 
-**Goal:** Agree on exactly what AdsPulse will and will not do.
+## Phase 0 — Product definition and planning
 
-### Tasks
+\<badge color="success">Completed\</badge>
 
--   [ ] Confirm MVP scope and out-of-scope features.
--   [ ] Confirm demo mode comes before live API integration.
--   [ ] Confirm primary user journey.
--   [ ] Review requirements, architecture, database, and API documents.
--   [ ] Create GitHub repository and project board.
--   [ ] Record open questions and architecture decisions.
+**Goal:** Define the product scope and its boundaries.
 
-**Done when:** scope is agreed, docs are committed, and the first
-milestone is clear.
+### Completed work
 
-## Phase 1 --- Repository and development environment
+- Defined AdsPulse as an advertising campaign analytics and reporting platform.
+- Established demo mode and Google Ads integration.
+- Defined the primary user journey.
+- Created requirements, architecture, database, API, and roadmap documentation.
+- Created the GitHub repository.
+- Established the read-only product boundary.
 
-**Goal:** Create a clean, reproducible codebase.
+**Outcome:** The product scope and core architecture were established.
 
-### Tasks
+## Phase 1 — Repository and development environment
 
--   [ ] Create repository and root README.
--   [ ] Create `client/`, `server/`, and `docs/`.
--   [ ] Configure TypeScript in both applications.
--   [ ] Configure linting and formatting.
--   [ ] Add `.gitignore` and `.env.example`.
--   [ ] Add root scripts for development and tests.
--   [ ] Verify frontend and backend start locally.
+\<badge color="success">Core setup completed\</badge>
 
-**Done when:** a fresh clone can install dependencies and start both
-services using documented steps.
+**Goal:** Establish a reproducible development environment.
 
-## Phase 2 --- Frontend foundation and design system
+### Completed work
+
+- Created the GitHub repository.
+- Established `client/`, `server/`, and `docs/` directories.
+- Configured React, Vite, Express, and TypeScript.
+- Added environment configuration and Git ignore rules.
+- Configured frontend and backend dependencies.
+- Established local development commands.
+- Verified that the frontend and backend build successfully.
+
+**Remaining consideration:** Linting and formatting automation should only be marked complete once their configuration is verified.
+
+**Outcome:** The application has a working local development setup.
+
+## Phase 2 — Frontend foundation and design system
+
+\<badge color="success">Completed\</badge>
 
 **Goal:** Establish consistent navigation and reusable UI.
 
-### Tasks
+### Completed work
 
--   [ ] Configure React, Vite, Tailwind, and React Router.
--   [ ] Create app shell, sidebar/header, and responsive layout.
--   [ ] Define typography, spacing, colors, buttons, inputs, cards, and
-    tables.
--   [ ] Create reusable loading, empty, error, and toast components.
--   [ ] Add route-level not-found and unauthorized states.
+- Configured React, Vite, Tailwind CSS, and React Router.
+- Implemented application navigation and responsive layouts.
+- Established a consistent Google-inspired visual design.
+- Implemented reusable UI components.
+- Added application pages and route handling.
+- Implemented loading, empty, and error states where required.
+- Added responsive layouts for different screen sizes.
 
-**Done when:** all planned routes render a consistent responsive shell.
+**Outcome:** The frontend provides a consistent interface for the application's core workflows.
 
-## Phase 3 --- Backend foundation
+## Phase 3 — Backend foundation
 
-**Goal:** Establish a maintainable API server.
+\<badge color="success">Core implementation completed\</badge>
 
-### Tasks
+**Goal:** Establish a maintainable and secure API server.
 
--   [ ] Configure Express and TypeScript.
--   [ ] Add environment validation.
--   [ ] Add centralized error handling.
--   [ ] Add request IDs and structured logging.
--   [ ] Add `/health`.
--   [ ] Configure CORS for known frontend origins.
--   [ ] Add request validation and security middleware.
+### Completed work
 
-**Done when:** health check works and invalid requests produce safe,
-consistent errors.
+- Configured Express and TypeScript.
+- Implemented centralized error handling.
+- Added `/api/health`.
+- Configured CORS and JSON request parsing.
+- Added Helmet, cookie-parser, and session middleware.
+- Added authentication and request validation.
+- Separated application configuration from server startup.
+- Added database connection verification before starting the server.
 
-## Phase 4 --- Database and migrations
+**Remaining consideration:** Advanced structured logging and request-ID tracing are not claimed as completed.
 
-**Goal:** Persist users, accounts, campaigns, metrics, and sync history
-safely.
+**Outcome:** The backend starts with database connectivity and provides the core API infrastructure.
 
-### Tasks
+## Phase 4 — Database and migrations
 
--   [ ] Configure PostgreSQL.
--   [ ] Configure Prisma.
--   [ ] Implement models from `database-schema.md`.
--   [ ] Add unique constraints, indexes, and foreign keys.
--   [ ] Create and run first migration.
--   [ ] Add seed script for clearly labelled demo data.
--   [ ] Verify repeatable seeding and migration instructions.
+\<badge color="success">Completed\</badge>
 
-**Done when:** schema migrates from a clean database and demo records
-can be queried.
+**Goal:** Persist users, accounts, campaigns, metrics, reports, and related records.
 
-## Phase 5 --- Application authentication and authorization
+### Completed work
+
+- Configured PostgreSQL using Neon.
+- Configured Prisma 7.
+- Implemented database models and enums.
+- Added relationships, foreign keys, unique constraints, and indexes.
+- Implemented demo seed data.
+- Established separate data sources for demo and Google Ads records.
+- Implemented database access through the Prisma Client.
+
+**Outcome:** AdsPulse uses a persistent PostgreSQL database with an implemented Prisma schema.
+
+## Phase 5 — Application authentication and authorization
+
+\<badge color="success">Completed\</badge>
 
 **Goal:** Protect user data and private endpoints.
 
-### Tasks
+### Completed work
 
--   [ ] Choose and document session/JWT approach.
--   [ ] Implement registration/login if local auth is in scope.
--   [ ] Hash passwords securely if used.
--   [ ] Implement logout and current-user endpoint.
--   [ ] Protect private routes.
--   [ ] Add account ownership middleware/service checks.
--   [ ] Test unauthenticated and cross-user access attempts.
+- Implemented user registration and login.
+- Implemented password hashing using bcrypt.
+- Implemented JWT authentication.
+- Stored authentication tokens in an HttpOnly cookie.
+- Implemented logout and current-user endpoints.
+- Protected private routes.
+- Implemented account ownership checks.
+- Added authentication validation and rate limiting.
+- Added authentication and integration tests.
 
-**Done when:** private data cannot be accessed by another user or an
-unauthenticated request.
+**Outcome:** Application authentication and account-level authorization are implemented and tested.
 
-## Phase 6 --- Demo provider and campaign APIs
+## Phase 6 — Demo provider and campaign APIs
 
-**Goal:** Build the full user experience without waiting for Google Ads
-access.
+\<badge color="success">Core implementation completed\</badge>
 
-### Tasks
+**Goal:** Provide a working application experience without depending on production Google Ads data.
 
--   [ ] Define provider interface.
--   [ ] Implement deterministic demo provider.
--   [ ] Implement account and campaign list endpoints.
--   [ ] Implement campaign detail and metrics endpoints.
--   [ ] Add pagination, sorting, filters, and validation.
--   [ ] Mark every response with source metadata.
--   [ ] Add API integration tests.
+### Completed work
 
-**Done when:** UI can consume demo data through the same backend
-contract intended for live data.
+- Implemented demo account data.
+- Added demo campaigns and daily performance metrics.
+- Implemented campaign listing and detail APIs.
+- Implemented account-based campaign access.
+- Added source identification for demo and Google Ads data.
+- Implemented campaign metrics retrieval.
+- Kept demo data separate from Google Ads records.
 
-## Phase 7 --- Analytics engine
+**Outcome:** Users can explore the application using clearly identified demo data.
 
-**Goal:** Make calculations accurate and reusable.
+## Phase 7 — Analytics engine
 
-### Tasks
+\<badge color="success">Completed\</badge>
 
--   [ ] Implement CTR.
--   [ ] Implement average CPC.
--   [ ] Implement conversion rate.
--   [ ] Implement CPA.
--   [ ] Implement ROAS.
--   [ ] Handle zero denominators and missing values.
--   [ ] Handle micros and currency metadata.
--   [ ] Add unit tests for normal, boundary, and invalid cases.
+**Goal:** Calculate accurate and reusable campaign performance metrics.
 
-**Done when:** formulas and edge cases pass automated tests.
+### Completed work
 
-## Phase 8 --- Dashboard and campaign UI
+- Implemented CTR.
+- Implemented average CPC.
+- Implemented conversion rate.
+- Implemented CPA.
+- Implemented ROAS.
+- Handled zero denominators and unavailable metric values.
+- Accounted for Google Ads cost micros and currency metadata.
+- Added automated KPI calculation tests.
 
-**Goal:** Let users understand performance quickly.
+**Verification evidence:**
 
-### Tasks
+- Frontend: 9 tests passed.
+- KPI calculations are covered by the frontend test suite.
 
--   [ ] Build account selector and date-range filter.
--   [ ] Build KPI cards.
--   [ ] Build time-series charts.
--   [ ] Build campaign table with search/filter/sort/pagination.
--   [ ] Build campaign detail view.
--   [ ] Add loading, empty, stale, and error states.
--   [ ] Verify responsive behavior and accessibility basics.
+**Outcome:** Core analytics calculations are implemented and automatically tested.
 
-**Done when:** a user can explore demo campaign performance end-to-end.
+## Phase 8 — Dashboard and campaign UI
 
-## Phase 9 --- Rule-based insights
+\<badge color="success">Completed\</badge>
 
-**Goal:** Provide useful observations users can understand and verify.
+**Goal:** Help users understand campaign performance.
 
-### Tasks
+### Completed work
 
--   [ ] Define a small set of safe rules.
--   [ ] Define minimum-data requirements and thresholds.
--   [ ] Store rule version and evidence.
--   [ ] Explain why each insight was generated.
--   [ ] Add tests for trigger and non-trigger cases.
--   [ ] Ensure insights never modify campaigns.
+- Implemented advertising account selection.
+- Implemented campaign listing and detail views.
+- Added KPI cards and performance visualizations.
+- Implemented campaign search and filtering.
+- Integrated frontend pages with backend APIs.
+- Added loading and error handling.
+- Verified core workflows in the browser.
+- Checked responsive behavior.
 
-**Done when:** each insight has reproducible evidence and no automatic
-live action exists.
+**Outcome:** Users can explore account and campaign performance through the dashboard.
 
-## Phase 10 --- CSV reporting
+## Phase 9 — Rule-based insights
 
-**Goal:** Make analysis portable.
+\<badge color="success">Completed\</badge>
 
-### Tasks
+**Goal:** Provide explainable observations without automatically changing live campaigns.
 
--   [ ] Define report request schema.
--   [ ] Generate account-level CSV.
--   [ ] Generate campaign-level CSV.
--   [ ] Include date range, currency, source, and generated time.
--   [ ] Enforce report ownership and safe downloads.
--   [ ] Test output values against analytics results.
+### Completed work
 
-**Done when:** authorized users can download a CSV that matches the UI.
+- Implemented rule-based campaign insights.
+- Added minimum-data requirements and rule thresholds.
+- Implemented insight severity and status.
+- Stored rule version and supporting evidence.
+- Added insight generation and retrieval APIs.
+- Implemented review and dismissal functionality.
+- Added uniqueness constraints to prevent duplicate insights.
+- Added automated tests for insight generation.
 
-## Phase 11 --- Google Ads API preparation
+**Implemented rules include:**
+
+- LOW_CTR
+- NO_CONVERSIONS
+- LOW_CONVERSION_RATE
+
+**Outcome:** AdsPulse generates explainable campaign observations without modifying live advertising campaigns.
+
+## Phase 10 — Reporting
+
+\<badge color="success">Completed\</badge>
+
+**Goal:** Allow users to export campaign performance data.
+
+### Completed work
+
+- Implemented account-level and campaign-level report generation.
+- Implemented CSV export.
+- Implemented PDF export.
+- Added report metadata storage.
+- Implemented report history retrieval.
+- Implemented report downloads.
+- Added ownership and date-range validation.
+- Verified report generation and downloads in the application.
+
+**Storage note:** Generated report files are currently stored on the backend's local filesystem. Persistent cloud object storage remains a production consideration.
+
+**Outcome:** Users can generate, view, and download CSV and PDF reports.
+
+## Phase 11 — Google Ads API preparation
+
+\<badge color="success">Core setup completed\</badge>
 
 **Goal:** Prepare the external integration responsibly.
 
-### Tasks
+### Completed work
 
--   [ ] Review current official Google Ads API documentation.
--   [ ] Create/configure Google Cloud project as required.
--   [ ] Configure OAuth consent and client credentials.
--   [ ] Understand developer-token application and access levels.
--   [ ] Identify required OAuth scopes.
--   [ ] Review test-account limitations and API quotas.
--   [ ] Store secrets only in local secret configuration/secret manager.
--   [ ] Keep demo mode available if access is delayed.
+- Created and configured the Google Cloud project.
+- Enabled the Google Ads API.
+- Configured OAuth consent and client credentials.
+- Configured the required Google Ads OAuth scope.
+- Configured the OAuth callback URL.
+- Added the test user.
+- Created Google Ads test manager and client accounts.
+- Reviewed test-account limitations.
+- Configured environment-based secret handling.
 
-**Done when:** credentials and access prerequisites are understood and
-safely configured; do not treat this as proof that live API access is
-approved.
+**Important limitation:** Google Ads test-account access does not establish production API approval or prove that live customer campaign data can be retrieved.
 
-## Phase 12 --- Google Ads OAuth and provider integration
+**Outcome:** The development environment and test-account prerequisites for Google Ads integration are configured.
 
-**Goal:** Connect an authorized account and retrieve real data.
+## Phase 12 — Google Ads OAuth and provider integration
 
-### Tasks
+\<badge color="warning">Implemented; production verification pending\</badge>
 
--   [ ] Implement OAuth start and callback routes.
--   [ ] Validate state and handle callback errors.
--   [ ] Exchange code server-side.
--   [ ] Encrypt and store refresh token.
--   [ ] Implement secure token refresh.
--   [ ] Implement accessible-account discovery.
--   [ ] Implement GAQL queries for required campaign fields.
--   [ ] Normalize provider responses.
--   [ ] Convert micros correctly and preserve currency/timezone.
--   [ ] Handle permissions, quotas, retries, and API errors.
--   [ ] Test with the access level and accounts actually available.
+**Goal:** Connect an authorized Google Ads account and retrieve campaign data.
 
-**Done when:** an authorized account can be synchronized in a verified
-environment and the UI labels its source accurately.
+### Completed work
 
-## Phase 13 --- Synchronization reliability
+- Implemented OAuth start and callback routes.
+- Implemented server-side authorization-code exchange.
+- Implemented encrypted refresh-token storage using AES-256-GCM.
+- Implemented Google Ads account discovery.
+- Implemented manager and client account handling.
+- Implemented Google Ads API REST integration.
+- Implemented GAQL campaign and campaign-metrics retrieval.
+- Normalized Google Ads campaign data.
+- Implemented campaign and metric persistence.
+- Distinguished internal campaign UUIDs from external Google Ads campaign IDs.
+- Tested available integration workflows using configured test accounts.
 
-**Goal:** Make data refresh observable and repeatable.
+**Remaining verification**
 
-### Tasks
+- Verify live campaign data retrieval using an appropriately authorized production account.
+- Verify production developer-token access and applicable API permissions.
+- Verify integration behavior in the deployed environment.
 
--   [ ] Implement manual sync orchestration.
--   [ ] Persist sync logs and statuses.
--   [ ] Use idempotent upserts.
--   [ ] Prevent conflicting concurrent syncs where practical.
--   [ ] Add bounded exponential backoff for transient errors.
--   [ ] Add stale-data indicators.
--   [ ] Add safe retry and recovery behavior.
+**Outcome:** The OAuth and provider integration is implemented, but production live-data access is not claimed as verified.
 
-**Done when:** failed and successful syncs are visible, diagnosable, and
-safe to retry.
+## Phase 13 — Synchronization reliability
 
-## Phase 14 --- Security and privacy review
+\<badge color="warning">Partially completed\</badge>
 
-**Goal:** Reduce risks before deployment.
+**Goal:** Make account synchronization observable and repeatable.
 
-### Tasks
+### Implemented work
 
--   [ ] Review authentication and authorization.
--   [ ] Verify OAuth state and redirect URI handling.
--   [ ] Verify encryption and secret storage.
--   [ ] Verify no tokens appear in logs or frontend bundles.
--   [ ] Review CORS, rate limits, input validation, and output encoding.
--   [ ] Review data retention, disconnect, and deletion behavior.
--   [ ] Run dependency and basic security checks.
+- Implemented campaign and metric synchronization functionality.
+- Added a `SyncLog` database model.
+- Added synchronization status values.
+- Added account-level synchronization metadata.
+- Implemented metric persistence with uniqueness constraints.
 
-**Done when:** documented security checklist passes and known
-limitations are recorded.
+**Remaining considerations**
 
-## Phase 15 --- Testing and quality gate
+- Verify complete synchronization status transitions and failure recovery.
+- Verify safe retry behavior for transient provider errors.
+- Review concurrent synchronization handling.
+- Evaluate bounded exponential backoff where required.
+- Improve stale-data visibility and operational diagnostics where needed.
 
-**Goal:** Confirm core workflows work reliably.
+**Outcome:** Core synchronization functionality and database support exist; advanced reliability mechanisms still require verification.
 
-### Tasks
+## Phase 14 — Security and privacy review
 
--   [ ] Unit tests for analytics and insight rules.
--   [ ] Integration tests for auth, ownership, and APIs.
--   [ ] Frontend component tests.
--   [ ] End-to-end test for sign-in → dashboard → campaign → report.
--   [ ] Test empty data, invalid dates, zero values, provider errors,
-    and expired authorization.
--   [ ] Test responsive layouts and keyboard navigation.
--   [ ] Fix critical/high-priority defects.
+\<badge color="warning">Partially completed\</badge>
 
-**Done when:** critical user journeys pass and no known critical
-security defect remains.
+**Goal:** Reduce security risks before deployment.
 
-## Phase 16 --- Deployment and operations
+### Implemented security measures
 
-**Goal:** Publish a secure, maintainable demo/MVP.
+- Password hashing using bcrypt.
+- JWT authentication through HttpOnly cookies.
+- Authentication rate limiting.
+- Account ownership validation.
+- AES-256-GCM encryption for OAuth refresh tokens.
+- Helmet security middleware.
+- CORS configuration.
+- Request validation.
+- Secrets stored through environment configuration.
+- Login response does not expose the JWT in JSON.
 
-### Tasks
+**Remaining considerations**
 
--   [ ] Deploy frontend.
--   [ ] Deploy backend.
--   [ ] Provision managed PostgreSQL.
--   [ ] Configure production environment variables and secrets.
--   [ ] Configure exact OAuth redirect URIs.
--   [ ] Run production migrations.
--   [ ] Configure logs and health monitoring.
--   [ ] Verify CORS, HTTPS, and production smoke tests.
--   [ ] Document rollback and recovery basics.
+- Perform a complete production security review.
+- Verify production cookie and HTTPS settings.
+- Review OAuth redirect and state validation.
+- Review token rotation and encryption-key management.
+- Review report-file access and retention.
+- Run dependency and deployment security checks.
 
-**Done when:** production deployment passes smoke tests without exposing
-secrets.
+**Outcome:** Important application security controls are implemented, but production security verification remains.
 
-## Phase 17 --- Documentation and portfolio release
+## Phase 15 — Testing and quality gate
 
-**Goal:** Make the project understandable to reviewers and maintainers.
+\<badge color="warning">Core tests completed; broader verification pending\</badge>
 
-### Tasks
+**Goal:** Verify important application workflows and business logic.
 
--   [ ] Complete README with problem, solution, features, stack, setup,
-    screenshots, and limitations.
--   [ ] Add architecture diagram.
--   [ ] Document environment variables without real values.
--   [ ] Document API endpoints and database model.
--   [ ] Add screenshots or a short demo video.
--   [ ] Add test instructions.
--   [ ] Clearly disclose demo mode vs verified live API integration.
--   [ ] Publish a concise project write-up and update portfolio/resume.
+### Automated test results
 
-**Done when:** another developer can understand the product, run it,
-test it, and distinguish implemented features from planned ones.
+| Area                      | Test files | Tests passed |
+| ------------------------- | ---------: | -----------: |
+| Frontend KPI calculations |          1 |            9 |
+| Backend automated tests   |          5 |           35 |
+| **Total**                 |      **6** |       **44** |
 
-## Suggested milestone order
+### Backend test coverage includes
 
-  -----------------------------------------------------------------------
-  Milestone               Included phases         Result
-  ----------------------- ----------------------- -----------------------
-  M0 --- Foundation       0--4                    Repository, app shell,
-                                                  backend, database
+- Campaign insight rules.
+- OAuth token encryption and decryption.
+- JWT generation and verification.
+- Application health endpoint.
+- Authentication integration workflows.
 
-  M1 --- Working MVP      5--10                   Auth, demo data,
-                                                  dashboard, analytics,
-                                                  insights, CSV
+### Additional verification
 
-  M2 --- Live integration 11--13                  Google Ads
-                                                  authorization,
-                                                  provider, sync
+- Frontend production build completed successfully.
+- Backend TypeScript build completed successfully.
+- Core browser workflows were manually checked.
+- Campaign, insight, and report workflows were exercised.
+- Report generation and downloads were verified.
 
-  M3 --- Release quality  14--17                  Security, tests,
-                                                  deployment, portfolio
-                                                  docs
-  -----------------------------------------------------------------------
+**Known limitations**
 
-## Progress tracker
+- A complete automated end-to-end test suite has not been implemented.
+- The project does not claim that every manual case in the testing plan has passed.
+- Further keyboard-accessibility and production-provider checks remain possible.
 
-Update each phase to `Not started`, `In progress`, `Blocked`, or `Done`.
-Record blockers and evidence (PR, test result, deployed URL) rather than
-marking a phase done based only on code being written.
+**Outcome:** The current automated test suite passes all 44 tests. Broader end-to-end and production verification remain separate tasks.
+
+## Phase 16 — Deployment and operations
+
+\<badge color="danger">Pending\</badge>
+
+**Goal:** Publish a secure and maintainable application.
+
+### Planned deployment tasks
+
+- [ ] Deploy frontend to Vercel.
+- [ ] Deploy backend to Google Cloud Run.
+- [ ] Configure managed PostgreSQL for production.
+- [ ] Configure production environment variables and secrets.
+- [ ] Configure production OAuth redirect URIs.
+- [ ] Run production database migrations.
+- [ ] Configure persistent report storage.
+- [ ] Configure logs and health monitoring.
+- [ ] Verify HTTPS and production CORS.
+- [ ] Run production smoke tests.
+- [ ] Document rollback and recovery procedures.
+
+**Outcome:** Deployment has not yet been claimed as completed.
+
+## Phase 17 — Documentation and portfolio release
+
+\<badge color="warning">In progress\</badge>
+
+**Goal:** Make AdsPulse understandable to reviewers and maintainers.
+
+### Completed work
+
+- Created the project README.
+- Documented the project problem, solution, features, and technology stack.
+- Created architecture documentation.
+- Created database schema documentation based on the actual Prisma schema.
+- Updated API documentation to reflect implemented routes.
+- Created a testing plan.
+- Added documentation links to the README.
+- Maintained a public GitHub repository.
+
+### Remaining work
+
+- [ ] Finalize the development roadmap.
+- [ ] Review the requirements document against the implemented product.
+- [ ] Verify the architecture diagram against the actual application.
+- [ ] Complete the final documentation consistency review.
+- [ ] Add final project screenshots or a demo video.
+- [ ] Clearly document deployment status and live Google Ads limitations.
+- [ ] Update portfolio and resume with accurate project details.
+
+**Outcome:** Core documentation exists; the final documentation and portfolio review is ongoing.
+
+---
+
+## Suggested milestone status
+
+| Milestone                   | Included phases | Current status      |
+| --------------------------- | --------------- | ------------------- |
+| M0 — Foundation             | 0–4             | Completed           |
+| M1 — Working MVP            | 5–10            | Completed           |
+| M2 — Google Ads integration | 11–13           | Partially completed |
+| M3 — Release quality        | 14–17           | In progress         |
+
+## Current project status
+
+AdsPulse has an implemented full-stack MVP with:
+
+- Application authentication and authorization.
+- PostgreSQL persistence through Prisma.
+- Demo and Google Ads account support.
+- Campaign and metric retrieval.
+- KPI analytics and visualizations.
+- Explainable rule-based insights.
+- CSV and PDF report generation.
+- OAuth refresh-token encryption.
+- Automated backend and frontend tests.
+- Project documentation.
+
+The project is not yet described as production-deployed. Production Google Ads access, deployment, persistent report storage, and final release verification remain separate tasks.
 
 ## Definition of project success
 
-AdsPulse is successful when a reviewer can: 1. Understand the
-advertising analytics problem and the product's boundaries. 2. Run the
-application using documented steps. 3. Explore clearly labelled demo
-data. 4. Inspect accurate KPI calculations and explainable insights. 5.
-See secure authorization boundaries and tested APIs. 6. Verify Google
-Ads integration only if actual API access and end-to-end tests have been
-completed. 7. Review deployment, tests, architecture, and limitations.
+AdsPulse is successful when a reviewer can:
+
+1. Understand the advertising analytics problem and the product's boundaries.
+2. Run the application using documented instructions.
+3. Explore clearly labelled demo data.
+4. Inspect accurate KPI calculations and explainable insights.
+5. Verify authentication, authorization, and tested APIs.
+6. Understand how Google Ads OAuth and API integration work.
+7. Distinguish test-account integration from verified production access.
+8. Review the architecture, database, testing approach, deployment, and known limitations.

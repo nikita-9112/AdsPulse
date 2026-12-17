@@ -1,290 +1,388 @@
-# AdsPulse --- API Documentation
+# AdsPulse — API Documentation
 
-**Version:** 1.0\
-**Base path:** `/api/v1`\
+**Version:** 1.0  
+**Status:** Implemented  
+**Base path:** `/api`  
 **Format:** JSON over HTTPS
 
-This is the planned application API contract. Endpoint behavior and
-schemas must be implemented and tested; this document does not imply
-that endpoints already exist.
+This document describes the currently implemented AdsPulse backend REST API. It reflects the application's existing routes, authentication behavior, request validation, and response structure.
 
-## 1. Conventions
+## 1. API conventions
+
+### Base URL
+
+Local development:
+
+`http://localhost:5000/api`
+
+Production: Use the deployed backend URL followed by `/api`.
 
 ### Authentication
 
-Private endpoints require a valid AdsPulse application session or bearer
-token, depending on the chosen auth implementation. Google Ads OAuth
-tokens are never sent by the browser.
+Private endpoints require an authenticated AdsPulse user.
 
-### Success response
+- Authentication uses a JWT stored in the `adspulse.token` HttpOnly cookie.
+- The frontend sends requests with credentials enabled.
+- Bearer token authentication is also supported for backward compatibility.
+- Google Ads OAuth credentials are handled by the backend and are not exposed to the browser.
+- Users can access only their own authorized ad accounts and associated resources.
 
-``` json
+### Response structure
+
+Responses use a JSON structure based on the individual controller.
+
+Successful responses commonly contain:
+
+```json
 {
-  "data": {},
-  "meta": {
-    "requestId": "req_123"
-  }
+  "success": true,
+  "message": "Operation completed successfully",
+  "data": {}
 }
 ```
 
-### Error response
+Some successful responses omit `message` or return additional fields inside `data`.
 
-``` json
+Error responses commonly contain:
+
+```json
 {
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "The date range is invalid.",
-    "requestId": "req_123"
-  }
+  "success": false,
+  "message": "A descriptive error message"
 }
 ```
 
-### Common status codes
+The API does not currently use a universal `meta.requestId` response envelope.
 
--   `200` successful read/update
--   `201` resource created
--   `202` accepted asynchronous operation
--   `204` successful operation with no response body
--   `400` invalid request
--   `401` unauthenticated
--   `403` authenticated but not authorized
--   `404` resource not found
--   `409` conflict, duplicate, or operation already running
--   `422` semantically invalid request
--   `429` rate limit
--   `500` unexpected server error
--   `502`/`503` upstream provider unavailable
+### Common HTTP status codes
+
+| Status | Meaning |
+|---|---|
+| `200` | Successful request |
+| `201` | Resource created, where applicable |
+| `400` | Invalid input or request |
+| `401` | Authentication required or invalid |
+| `403` | Forbidden, where applicable |
+| `404` | Resource not found |
+| `500` | Internal server error |
+
+Exact status codes depend on the endpoint and its validation logic.
 
 ## 2. Authentication endpoints
 
-  ------------------------------------------------------------------------
-  Method            Endpoint           Purpose           Auth
-  ----------------- ------------------ ----------------- -----------------
-  POST              `/auth/register`   Register local    Public
-                                       account, if       
-                                       enabled           
+Base route: `/api/users`
 
-  POST              `/auth/login`      Sign in           Public
+| Method | Endpoint | Purpose | Authentication |
+|---|---|---|---|
+| POST | `/api/users` | Register a new user | Public |
+| POST | `/api/users/login` | Log in | Public |
+| GET | `/api/users/me` | Retrieve the logged-in user's profile | Required |
+| POST | `/api/users/logout` | Log out | Required |
 
-  POST              `/auth/logout`     End application   Required
-                                       session           
+### Registration
 
-  GET               `/auth/me`         Current user      Required
-                                       profile           
-  ------------------------------------------------------------------------
+`POST /api/users`
 
-Example `POST /auth/login` body:
+Creates a local AdsPulse user account. Request validation is performed using the user registration schema.
 
-``` json
-{
-  "email": "user@example.com",
-  "password": "example-password"
-}
-```
+### Login
 
-Do not use this example password in a real account. Production
-authentication must use secure cookie/session settings or a carefully
-implemented token strategy.
-
-## 3. Google Ads connection endpoints
-
-  -------------------------------------------------------------------------------
-  Method            Endpoint                Purpose             Auth
-  ----------------- ----------------------- ------------------- -----------------
-  GET               `/ads/oauth/start`      Start Google Ads    Required
-                                            OAuth flow          
-
-  GET               `/ads/oauth/callback`   Handle provider     OAuth state + app
-                                            redirect            context
-
-  GET               `/ads/connection`       Read connection     Required
-                                            status              
-
-  DELETE            `/ads/connection`       Disconnect/revoke   Required
-                                            stored connection   
-  -------------------------------------------------------------------------------
-
-OAuth start must generate a cryptographically secure `state` bound to
-the initiating user/session. Callback must validate it, verify errors,
-exchange the code server-side, and store credentials securely.
-
-## 4. Account endpoints
-
-  Method   Endpoint                       Purpose
-  -------- ------------------------------ ------------------------------------------
-  GET      `/accounts`                    List user's connected/available accounts
-  GET      `/accounts/:accountId`         Get account details
-  POST     `/accounts/:accountId/sync`    Start manual sync
-  GET      `/accounts/:accountId/syncs`   List sync history
-
-Example sync response (`202`):
-
-``` json
-{
-  "data": {
-    "syncId": "sync_uuid",
-    "status": "queued"
-  },
-  "meta": {
-    "requestId": "req_123"
-  }
-}
-```
-
-## 5. Campaign endpoints
-
-  ------------------------------------------------------------------------------------------------------
-  Method                  Endpoint                                               Purpose
-  ----------------------- ------------------------------------------------------ -----------------------
-  GET                     `/accounts/:accountId/campaigns`                       List campaigns
-
-  GET                     `/accounts/:accountId/campaigns/:campaignId`           Campaign details
-
-  GET                     `/accounts/:accountId/campaigns/:campaignId/metrics`   Campaign metrics for
-                                                                                 date range
-  ------------------------------------------------------------------------------------------------------
-
-Supported list query parameters: - `page` --- one-based page number,
-default `1` - `pageSize` --- bounded page size, default e.g. `20` -
-`search` --- campaign name search - `status` --- supported campaign
-status filter - `sortBy` --- allowlisted sort field - `sortOrder` ---
-`asc` or `desc` - `dateFrom`, `dateTo` --- ISO `YYYY-MM-DD` where
-applicable
-
-Example:
-
-`GET /api/v1/accounts/{accountId}/campaigns?page=1&pageSize=20&status=ENABLED`
-
-Example response:
-
-``` json
-{
-  "data": [
-    {
-      "id": "campaign_uuid",
-      "providerCampaignId": "123456789",
-      "name": "Spring Campaign",
-      "status": "ENABLED",
-      "source": "demo"
-    }
-  ],
-  "meta": {
-    "page": 1,
-    "pageSize": 20,
-    "total": 1,
-    "requestId": "req_123"
-  }
-}
-```
-
-## 6. Analytics endpoints
-
-  Method   Endpoint                                     Purpose
-  -------- -------------------------------------------- ---------------------
-  GET      `/accounts/:accountId/analytics/summary`     Account KPI summary
-  GET      `/accounts/:accountId/analytics/trends`      Time-series data
-  GET      `/accounts/:accountId/analytics/breakdown`   Grouped metrics
-
-Common parameters: `dateFrom`, `dateTo`, optional `campaignId`, and
-optional supported grouping.
-
-Analytics responses must include: - date range, - currency code when
-applicable, - data source (`demo` or `google_ads`), - last successful
-sync or freshness metadata, - metric values and clear null/unavailable
-semantics.
-
-Example summary:
-
-``` json
-{
-  "data": {
-    "impressions": 12000,
-    "clicks": 420,
-    "cost": 84.5,
-    "currencyCode": "USD",
-    "ctr": 3.5,
-    "averageCpc": 0.2012,
-    "conversions": 18,
-    "conversionRate": 4.2857,
-    "costPerAcquisition": 4.6944,
-    "conversionValue": 210,
-    "roas": 2.4852
-  },
-  "meta": {
-    "source": "demo",
-    "dateFrom": "2026-01-01",
-    "dateTo": "2026-01-30",
-    "requestId": "req_123"
-  }
-}
-```
-
-Values are illustrative only. Currency and rounding rules must be
-explicit in the implemented API.
-
-## 7. Insights endpoints
-
-  Method   Endpoint                          Purpose
-  -------- --------------------------------- -------------------------------------
-  GET      `/accounts/:accountId/insights`   List generated insights
-  PATCH    `/insights/:insightId`            Mark reviewed/dismissed, if enabled
-
-An insight should include `title`, `explanation`, `severity`,
-`periodFrom`, `periodTo`, `ruleVersion`, and structured evidence.
-Insights must be explainable and must not trigger live campaign changes.
-
-## 8. Report endpoints
-
-  Method   Endpoint                         Purpose
-  -------- -------------------------------- ----------------------------
-  POST     `/accounts/:accountId/reports`   Generate report
-  GET      `/reports/:reportId`             Report status/details
-  GET      `/reports/:reportId/download`    Authorized report download
+`POST /api/users/login`
 
 Example request:
 
-``` json
+```json
 {
-  "reportType": "account",
-  "format": "csv",
-  "dateFrom": "2026-01-01",
-  "dateTo": "2026-01-30"
+  "email": "user@example.com",
+  "password": "your-password"
 }
 ```
 
-Validate account ownership, date order, allowed format, and report size.
-Private report files must not be exposed through guessable public URLs.
+On successful login, the server sets the authentication JWT in an HttpOnly cookie. The response returns user information; the JWT is not returned in the JSON response.
 
-## 9. Health endpoint
+### Current user
 
-  Method   Endpoint    Purpose
-  -------- ----------- ----------------------
-  GET      `/health`   Basic service health
+`GET /api/users/me`
 
-Do not expose secrets, database credentials, or sensitive infrastructure
-details in health responses.
+Returns the authenticated user's profile.
 
-## 10. Validation and security requirements
+### Logout
 
--   Validate every path parameter, query parameter, and request body.
--   Use allowlists for sorting/grouping fields; never interpolate user
-    input into SQL/GAQL.
--   Enforce ownership checks for every account, campaign, insight, sync,
-    and report.
--   Apply rate limits to authentication, OAuth initiation, report
-    generation, and expensive provider operations.
--   Use request IDs and structured logs.
--   Redact credentials, authorization codes, personal data, and
-    sensitive provider payloads.
--   Return safe error messages; keep stack traces server-side.
--   Use pagination and bounded date ranges.
--   Handle provider rate limits and transient errors without
-    uncontrolled retries.
+`POST /api/users/logout`
 
-## 11. Google Ads API is not this REST API
+Logs out the authenticated user and clears the authentication cookie.
 
-The endpoints above are AdsPulse's own backend contract. Google Ads API
-requests are a separate upstream integration. GAQL is Google Ads Query
-Language, not SQL. Provider query fields, API versions, developer-token
-access, and quotas must be verified against current official Google Ads
-API documentation during implementation.
+## 3. Google Ads OAuth and account endpoints
+
+Base route: `/api/google-ads`
+
+| Method | Endpoint | Purpose | Authentication |
+|---|---|---|---|
+| POST | `/api/google-ads/oauth/start` | Start Google Ads OAuth authorization | Required |
+| GET | `/api/google-ads/oauth/callback` | Handle Google's OAuth callback | OAuth flow |
+| GET | `/api/google-ads/customers` | Retrieve accessible Google Ads customers | Required |
+| GET | `/api/google-ads/manager/clients` | Retrieve client accounts under a manager account | Required |
+| GET | `/api/google-ads/accounts` | Retrieve saved Google Ads accounts | Required |
+
+### OAuth flow
+
+1. An authenticated user initiates the OAuth flow.
+2. AdsPulse generates the Google authorization URL.
+3. The user authorizes the requested Google Ads access.
+4. Google redirects to the backend callback endpoint.
+5. The backend handles the authorization response and securely stores the refresh token in encrypted form.
+6. The user can retrieve accessible accounts through the account endpoints.
+
+OAuth refresh tokens are protected using AES-256-GCM encryption.
+
+Google Ads API operations are implemented as read-only integrations. AdsPulse does not modify live Google Ads campaigns.
+
+## 4. Campaign endpoints
+
+| Method | Endpoint | Purpose | Authentication |
+|---|---|---|---|
+| GET | `/api/accounts/:accountId/campaigns` | Retrieve campaigns for an ad account | Required |
+| GET | `/api/accounts/:accountId/campaigns/:campaignId` | Retrieve campaign details and recent metrics | Required |
+
+### Campaign list
+
+`GET /api/accounts/:accountId/campaigns`
+
+Returns campaign information for the selected Google Ads or demo account.
+
+Example response structure:
+
+```json
+{
+  "success": true,
+  "data": {
+    "accountId": "account-uuid",
+    "customerId": "1234567890",
+    "totalCampaigns": 1,
+    "campaigns": [
+      {
+        "id": "campaign-uuid",
+        "providerCampaignId": "123456789",
+        "name": "Example Campaign",
+        "status": "ENABLED",
+        "advertisingChannelType": "SEARCH",
+        "startDate": null,
+        "endDate": null
+      }
+    ]
+  }
+}
+```
+
+**Important ID distinction:**
+
+- `id` is the internal AdsPulse campaign UUID.
+- `providerCampaignId` is the campaign identifier assigned by the external provider.
+
+The internal UUID is used for AdsPulse routes and database relationships.
+
+### Campaign details
+
+`GET /api/accounts/:accountId/campaigns/:campaignId`
+
+Returns campaign information and up to 30 recent metric records.
+
+The response includes campaign information, account currency, and available daily metrics.
+
+## 5. Campaign metrics endpoints
+
+| Method | Endpoint | Purpose | Authentication |
+|---|---|---|---|
+| POST | `/api/accounts/:accountId/metrics/sync` | Synchronize Google Ads campaign metrics | Required |
+| GET | `/api/accounts/:accountId/metrics` | Retrieve stored campaign metrics | Required |
+
+### Synchronize metrics
+
+`POST /api/accounts/:accountId/metrics/sync`
+
+Fetches campaign performance metrics from Google Ads and stores the returned daily records in the database.
+
+The response includes the account ID, total records fetched, and total records saved.
+
+Demo account metrics are already available through seeded data, so external synchronization is not required for demo accounts.
+
+### Retrieve metrics
+
+`GET /api/accounts/:accountId/metrics`
+
+Returns stored daily metrics for the selected account, covering the most recent 30-day period.
+
+The response includes campaign identifiers, campaign names, dates, impressions, clicks, cost, conversions, and related metric information where available.
+
+## 6. Campaign insights endpoints
+
+| Method | Endpoint | Purpose | Authentication |
+|---|---|---|---|
+| POST | `/api/accounts/:accountId/campaigns/:campaignId/insights/generate` | Generate campaign insights | Required |
+| GET | `/api/accounts/:accountId/campaigns/:campaignId/insights` | Retrieve campaign insights | Required |
+| PATCH | `/api/accounts/:accountId/campaigns/:campaignId/insights/:insightId/status` | Update insight status | Required |
+
+### Generate insights
+
+`POST /api/accounts/:accountId/campaigns/:campaignId/insights/generate`
+
+Analyzes stored campaign metrics and generates rule-based insights.
+
+The current rules include:
+
+- `LOW_CTR`: Detects a low click-through rate when the campaign has sufficient impressions.
+- `NO_CONVERSIONS`: Detects campaigns with sufficient clicks but no recorded conversions.
+- `LOW_CONVERSION_RATE`: Detects a low conversion rate when sufficient click and conversion data is available.
+
+Insights include severity, title, explanation, structured evidence, period information, and rule version.
+
+### Retrieve insights
+
+`GET /api/accounts/:accountId/campaigns/:campaignId/insights`
+
+Returns generated insights for the selected campaign.
+
+### Update insight status
+
+`PATCH /api/accounts/:accountId/campaigns/:campaignId/insights/:insightId/status`
+
+Example request:
+
+```json
+{
+  "status": "REVIEWED"
+}
+```
+
+Supported statuses:
+
+- `REVIEWED`
+- `DISMISSED`
+
+Insight status updates are validated using a Zod schema.
+
+**Important:** Insights are recommendations for analysis. They do not automatically modify, pause, or optimize live campaigns.
+
+## 7. Report endpoints
+
+| Method | Endpoint | Purpose | Authentication |
+|---|---|---|---|
+| POST | `/api/accounts/:accountId/reports` | Generate an account or campaign report | Required |
+| GET | `/api/accounts/:accountId/reports` | Retrieve report history for an account | Required |
+| GET | `/api/accounts/:accountId/reports/:reportId/download` | Download a generated report | Required |
+
+### Generate report
+
+`POST /api/accounts/:accountId/reports`
+
+Example account report request:
+
+```json
+{
+  "reportType": "ACCOUNT",
+  "format": "CSV",
+  "dateFrom": "2026-12-01",
+  "dateTo": "2026-12-15"
+}
+```
+
+Example campaign report request:
+
+```json
+{
+  "reportType": "CAMPAIGN",
+  "format": "PDF",
+  "dateFrom": "2026-12-01",
+  "dateTo": "2026-12-15",
+  "campaignId": "campaign-uuid"
+}
+```
+
+Supported values:
+
+- `reportType`: `ACCOUNT`, `CAMPAIGN`
+- `format`: `CSV`, `PDF`
+- `dateFrom` and `dateTo`: `YYYY-MM-DD`
+- `campaignId`: Required for campaign reports and must be an internal AdsPulse campaign UUID.
+
+The backend validates the account, campaign ownership, report format, date format, and date range. A report can only be generated when matching campaign metrics are available.
+
+### Report history
+
+`GET /api/accounts/:accountId/reports`
+
+Returns generated report records belonging to the authenticated user and selected account.
+
+### Download report
+
+`GET /api/accounts/:accountId/reports/:reportId/download`
+
+Downloads the requested generated report after checking access to the associated account and report.
+
+### Report formats
+
+- CSV reports contain daily campaign performance data and calculated KPIs.
+- PDF reports provide a formatted performance summary.
+
+Generated reports are currently stored using the backend's local report storage directory, with report metadata stored in the database.
+
+For production deployment on ephemeral infrastructure, persistent object storage should be configured.
+
+## 8. Health endpoint
+
+| Method | Endpoint | Purpose | Authentication |
+|---|---|---|---|
+| GET | `/api/health` | Check whether the API service is responding | Public |
+
+Example response:
+
+```json
+{
+  "success": true,
+  "message": "AdsPulse API is running!"
+}
+```
+
+This endpoint provides a basic service health response. It does not expose database credentials, tokens, or other sensitive configuration.
+
+## 9. Validation and security
+
+The implemented backend includes the following security and validation measures:
+
+- JWT-based authentication using an HttpOnly cookie.
+- Password hashing using bcrypt.
+- Request validation using Zod for supported validated routes.
+- Authentication rate limiting on registration, login, and Google Ads OAuth initiation.
+- Helmet security headers.
+- CORS configuration with credentials support.
+- JSON request body size limit.
+- Account ownership checks before accessing account-specific resources.
+- Campaign and report access scoped to the authenticated user's account.
+- AES-256-GCM encryption for stored Google Ads OAuth refresh tokens.
+- Safe error responses that avoid returning sensitive implementation details.
+- Internal AdsPulse campaign UUIDs for application-level resource relationships.
+
+Google Ads API requests are made by the backend. Google Ads refresh tokens and encryption keys must never be exposed in frontend code, public repositories, or logs.
+
+## 10. Google Ads API integration
+
+AdsPulse's `/api` endpoints are its own backend REST API. They are separate from the external Google Ads API.
+
+The backend communicates with Google Ads through its REST API integration and uses GAQL (Google Ads Query Language) to retrieve supported account, campaign, and performance data.
+
+The integration currently focuses on read-only operations.
+
+Google Ads API credentials, developer-token access, OAuth configuration, quotas, and supported API fields are managed separately from the AdsPulse application API.
+
+## 11. Implementation scope
+
+The following capabilities are currently outside the implemented API scope:
+
+- Automatic campaign creation, editing, pausing, or optimization.
+- Generic account synchronization job queues and sync-history endpoints.
+- Separate analytics summary, trends, and breakdown endpoints.
+- A standalone Google Ads connection deletion endpoint.
+- Generic report status polling endpoints.
+
+The frontend dashboard and reporting workflows use the implemented campaign, metrics, insights, and report endpoints.
+
