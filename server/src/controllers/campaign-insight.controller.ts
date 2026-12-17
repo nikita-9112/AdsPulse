@@ -43,7 +43,10 @@ export async function generateInsights(
     });
   }
 
-  if (!campaignId || !/^\d+$/.test(campaignId)) {
+  if (
+    !campaignId ||
+    !/^[0-9a-fA-F-]{36}$/.test(campaignId)
+  ) {
     return res.status(400).json({
       success: false,
       message: "Invalid campaign ID",
@@ -78,8 +81,9 @@ export async function generateInsights(
   try {
     const campaign = await prisma.campaign.findFirst({
       where: {
-        providerCampaignId: campaignId,
-        source:dataSource,
+        id: campaignId,
+        source: dataSource,
+        adAccountId: account.id,
         adAccount: {
           id: accountId,
           userId,
@@ -208,7 +212,8 @@ export async function generateInsights(
     return res.status(200).json({
       success: true,
       data: {
-        campaignId: campaign.providerCampaignId,
+        campaignId: campaign.id,
+        providerCampaignId: campaign.providerCampaignId,
         totalInsights: savedInsights.length,
         insights: savedInsights,
       },
@@ -262,7 +267,10 @@ export async function getCampaignInsights(
     });
   }
 
-  if (!campaignId || !/^\d+$/.test(campaignId)) {
+  if (
+    !campaignId ||
+    !/^[0-9a-fA-F-]{36}$/.test(campaignId)
+  ) {
     return res.status(400).json({
       success: false,
       message: "Invalid campaign ID",
@@ -297,7 +305,8 @@ export async function getCampaignInsights(
   try {
     const campaign = await prisma.campaign.findFirst({
       where: {
-        providerCampaignId: campaignId,
+        id: campaignId,
+        adAccountId: account.id,
         source: dataSource,
         adAccount: {
           id: accountId,
@@ -334,7 +343,8 @@ export async function getCampaignInsights(
     return res.status(200).json({
       success: true,
       data: {
-        campaignId: campaign.providerCampaignId,
+        campaignId: campaign.id,
+        providerCampaignId: campaign.providerCampaignId,
         campaignName: campaign.name,
         totalInsights: insights.length,
         insights,
@@ -382,7 +392,10 @@ export async function updateInsightStatus(
     });
   }
 
-  if (!campaignId || !/^\d+$/.test(campaignId)) {
+  if (
+    !campaignId ||
+    !/^[0-9a-fA-F-]{36}$/.test(campaignId)
+  ) {
     return res.status(400).json({
       success: false,
       message: "Invalid campaign ID",
@@ -423,7 +436,8 @@ export async function updateInsightStatus(
   try {
     const campaign = await prisma.campaign.findFirst({
       where: {
-        providerCampaignId: campaignId,
+        id: campaignId,
+        adAccountId: account.id,
         source: dataSource,
         adAccount: {
           id: accountId,

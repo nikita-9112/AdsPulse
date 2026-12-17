@@ -146,10 +146,13 @@ export async function handleGoogleAdsOAuthCallback(
       },
     });
 
-    return res.status(200).json({
-      success: true,
-      message: "Google Ads authorization successful",
-    });
+    const clientUrl = process.env.CLIENT_URL;
+
+    if (!clientUrl) {
+      throw new Error("CLIENT_URL is not configured");
+    }
+    
+    return res.redirect(`${clientUrl}/`);
   } catch (error) {
     console.error("Google Ads OAuth callback failed:", error);
 

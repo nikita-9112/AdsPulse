@@ -59,6 +59,7 @@ export async function getCampaigns(
           source: "DEMO",
         },
         select: {
+          id: true,
           providerCampaignId: true,
           name: true,
           status: true,
@@ -72,7 +73,8 @@ export async function getCampaigns(
       });
 
       const normalizedCampaigns = demoCampaigns.map((campaign) => ({
-        id: campaign.providerCampaignId,
+        id: campaign.id,
+        providerCampaignId: campaign.providerCampaignId,
         name: campaign.name,
         status: campaign.status,
         advertisingChannelType: campaign.advertisingChannelType,
@@ -166,25 +168,25 @@ export async function getCampaigns(
 
    
 
-    const normalizedCampaigns = campaignResults.flatMap((result) => {
-      const campaign = result.campaign;
-    
-      if (!campaign?.id || !campaign.name) {
-        return [];
-      }
-    
-      return [
-        {
-          id: String(campaign.id),
-          name: campaign.name,
-          status: campaign.status ?? null,
-          advertisingChannelType:
-            campaign.advertisingChannelType ?? null,
-          startDate: campaign.startDateTime?.slice(0, 10) ?? null,
-          endDate: campaign.endDateTime?.slice(0, 10) ?? null,
-        },
-      ];
+    const normalizedCampaigns = await prisma.campaign.findMany({
+      where: {
+        adAccountId: account.id,
+        source: "GOOGLE_ADS",
+      },
+      select: {
+        id: true,
+        providerCampaignId: true,
+        name: true,
+        status: true,
+        advertisingChannelType: true,
+        startDate: true,
+        endDate: true,
+      },
+      orderBy: {
+        name: "asc",
+      },
     });
+    
     return res.status(200).json({
       success: true,
       data: {
@@ -233,7 +235,10 @@ export async function getCampaignDetails(
     });
   }
 
-  if (!campaignId || !/^\d+$/.test(campaignId)) {
+  if (
+    !campaignId ||
+    !/^[0-9a-fA-F-]{36}$/.test(campaignId)
+  ) {
     return res.status(400).json({
       success: false,
       message: "Invalid campaign ID",
@@ -269,8 +274,8 @@ export async function getCampaignDetails(
 
     const campaign = await prisma.campaign.findFirst({
       where: {
+        id: campaignId,
         adAccountId: account.id,
-        providerCampaignId: campaignId,
         source: dataSource,
       },
       include: {
@@ -300,7 +305,8 @@ export async function getCampaignDetails(
         customerId: account.customerId,
         currencyCode: account.currencyCode,
         campaign: {
-          id: campaign.providerCampaignId,
+          id: campaign.id,
+          providerCampaignId: campaign.providerCampaignId,
           name: campaign.name,
           status: campaign.status,
           advertisingChannelType:

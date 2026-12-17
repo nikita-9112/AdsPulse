@@ -42,6 +42,7 @@ app.use(
 );
 
 app.use(express.json({limit:"10kb"}));
+
 app.use("/api/users", userRoutes);
 app.use("/api/google-ads", googleAdsRoutes);
 app.use("/api", campaignRoutes);
