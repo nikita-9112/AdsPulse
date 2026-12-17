@@ -81,7 +81,9 @@ export async function loginUserController(
     res.status(200).json({
       success: true,
       message: "Login successful",
-      data: result,
+      data: {
+        user: result.user,
+      },
     });
   } catch (error) {
     console.error("Error logging in:", error);
