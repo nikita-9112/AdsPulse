@@ -5,9 +5,12 @@ import {
   generatePdfReport,
 } from "../services/report.service.js";
 import { randomUUID } from "node:crypto";
+import { uploadReport } from "../services/cloudinary-storage.service.js";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { getReportDownloadUrl } from "../services/cloudinary-storage.service.js";
+import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 
-import fs from "node:fs";
-import path from "node:path";
 
 export async function createReport(
   req: Request,
@@ -245,19 +248,22 @@ export async function createReport(
         ? "Account Performance Report"
         : `Campaign Report - ${campaign!.name}`;
 
-    const filePath =
-      format === "CSV"
-        ? await generateCsvReport(reportRows, reportId)
-        : await generatePdfReport(
-            reportRows,
-            reportId,
-            title,
-            dateFrom,
-            dateTo,
-            account.currencyCode || "INR"
-          );
-
-    const storageKey = `${reportId}.${format.toLowerCase()}`;
+        const reportBuffer =
+        format === "CSV"
+          ? await generateCsvReport(reportRows)
+          : await generatePdfReport(
+              reportRows,
+              title,
+              dateFrom,
+              dateTo,
+              account.currencyCode || "INR"
+            );
+      
+      const storageKey = await uploadReport(
+        reportBuffer,
+        reportId,
+        format.toLowerCase() as "csv" | "pdf"
+      );
 
     // to store in database
     const report = await prisma.generatedReport.create({
@@ -356,8 +362,8 @@ export async function downloadReport(
       });
     }
 
-    const expectedStorageKey =
-      `${report.id}.${report.format.toLowerCase()}`;
+const expectedStorageKey = `adspulse/reports/${report.id}.${report.format.toLowerCase()}`;
+
 
     if (report.storageKey !== expectedStorageKey) {
       return res.status(400).json({
@@ -366,25 +372,55 @@ export async function downloadReport(
       });
     }
 
-    const filePath = path.resolve(
-      "storage",
-      "reports",
-      report.storageKey
+    const format = report.format.toLowerCase() as "csv" | "pdf";
+
+    const downloadUrl = getReportDownloadUrl(
+      report.storageKey,
+      format
     );
 
-    if (!fs.existsSync(filePath)) {
-      return res.status(404).json({
+    const cloudinaryResponse = await fetch(downloadUrl);
+
+    if (!cloudinaryResponse.ok || !cloudinaryResponse.body) {
+      console.log("bad response from cloudinary");
+      return res.status(502).json({
         success: false,
-        message: "Report file not found",
+        message: "Unable to retrieve report from storage",
       });
     }
 
-    return res.download(
-      filePath,
-      `AdsPulse-Report-${report.id}.${report.format.toLowerCase()}`
+    res.setHeader(
+      "Content-Type",
+      format === "pdf"
+        ? "application/pdf"
+        : "text/csv; charset=utf-8"
+    );
+
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="AdsPulse-Report-${report.id}.${format}"`
+    );
+
+    const contentLength = cloudinaryResponse.headers.get("content-length");
+
+    if (contentLength) {
+      res.setHeader("Content-Length", contentLength);
+    }
+
+    await pipeline(
+      Readable.fromWeb(
+        cloudinaryResponse.body as unknown as NodeReadableStream
+      ),
+      res
     );
   } catch (error) {
     console.error("Failed to download report:", error);
+
+    console.log("report download error: ", error);
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
 
     return res.status(500).json({
       success: false,
@@ -392,6 +428,7 @@ export async function downloadReport(
     });
   }
 }
+
 
 export async function getReports(
   req: Request,

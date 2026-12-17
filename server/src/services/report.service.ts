@@ -1,7 +1,6 @@
-import fs from "node:fs/promises";
-import path from "node:path";
+
 import PDFDocument from "pdfkit";
-import { createWriteStream } from "node:fs";
+import { PassThrough } from "node:stream";
 
 export interface ReportRow {
   date: string;
@@ -19,12 +18,6 @@ export interface ReportRow {
   roas: number | null;
 }
 
-const REPORTS_DIR = path.resolve("storage", "reports");
-
-async function ensureReportsDirectory() {
-  await fs.mkdir(REPORTS_DIR, { recursive: true });
-}
-
 function escapeCsv(value: string | number | null): string {
   if (value === null) return "";
 
@@ -38,11 +31,8 @@ function escapeCsv(value: string | number | null): string {
 }
 
 export async function generateCsvReport(
-  rows: ReportRow[],
-  reportId: string
-): Promise<string> {
-  await ensureReportsDirectory();
-
+  rows: ReportRow[]
+): Promise<Buffer> {
   const headers = [
     "Date",
     "Campaign ID",
@@ -81,39 +71,41 @@ export async function generateCsvReport(
 
   const csvContent = [headers.join(","), ...csvRows].join("\n");
 
-  const filePath = path.join(REPORTS_DIR, `${reportId}.csv`);
-
-  await fs.writeFile(filePath, `\uFEFF${csvContent}`, "utf-8");
-
-  return filePath;
+  return Buffer.from(`\uFEFF${csvContent}`, "utf-8");
 }
 
 export async function generatePdfReport(
   rows: ReportRow[],
-  reportId: string,
   title: string,
   dateFrom: string,
   dateTo: string,
   currencyCode: string
-): Promise<string> {
-  await ensureReportsDirectory();
-
-  const filePath = path.join(REPORTS_DIR, `${reportId}.pdf`);
-
+): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-
     const doc = new PDFDocument({
       size: "A4",
       margin: 40,
       layout: "landscape",
     });
 
-    const stream = createWriteStream(filePath);
+    const stream = new PassThrough();
+    const chunks: Buffer[] = [];
+
+    stream.on("data", (chunk: Buffer) => {
+      chunks.push(chunk);
+    });
+
+    stream.on("end", () => {
+      resolve(Buffer.concat(chunks));
+    });
+
+    stream.on("error", reject);
+    doc.on("error", reject);
 
     doc.pipe(stream);
 
     doc.fontSize(20).text("AdsPulse", { align: "center" });
-    doc.moveDown(0.5); //line hight
+    doc.moveDown(0.5);
 
     doc.fontSize(15).text(title, { align: "center" });
     doc.moveDown(0.5);
@@ -178,9 +170,5 @@ export async function generatePdfReport(
     });
 
     doc.end();
-
-    stream.on("finish", () => resolve(filePath));
-    stream.on("error", reject);
-    doc.on("error", reject);
   });
 }
