@@ -22,7 +22,7 @@ export default function Login() {
 
     try {
       await login({ email, password });
-      navigate("/");
+      navigate("/dashboard", { replace: true });
     } catch {
       setError("Invalid email or password. Please try again.");
     } finally {

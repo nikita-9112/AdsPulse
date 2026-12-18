@@ -33,6 +33,11 @@ export async function loginUser(
 }
 
 
+export async function loginDemoUser(): Promise<AuthResponse> {
+  const response = await api.post<AuthResponse>("/users/demo-login");
+  return response.data;
+}
+
 export async function getMyProfile(): Promise<User> {
   const response = await api.get<{ data: User }>("/users/me");
 

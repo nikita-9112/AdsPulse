@@ -8,7 +8,7 @@ import ProtectedRoute from "./features/auth/ProtectedRoute.tsx";
 import Dashboard from "./features/dashboard/Dashboard";
 import CampaignDetails from "./features/campaigns/CampaignDetails";
 import Reports from "./features/reports/Reports";
-
+import Home from "./Home";
 
 import { GoogleAdsAccountProvider } from "./features/accounts/GoogleAdsAccountContext";
 
@@ -26,14 +26,17 @@ function App() {
       <BrowserRouter>
         <Routes>
           {/* Public Routes */}
+          <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
-           {/* Protected Routes */}
-           <Route element={<ProtectedRoute />}>
+          {/* Protected Routes */}
+          <Route element={<ProtectedRoute />}>
             <Route element={<ProtectedLayout />}>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/campaigns/:campaignId" element=     {<CampaignDetails />}
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route
+                path="/campaigns/:campaignId"
+                element={<CampaignDetails />}
               />
               <Route path="/reports" element={<Reports />} />
             </Route>
@@ -45,3 +48,4 @@ function App() {
 }
 
 export default App;
+

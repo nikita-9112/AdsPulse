@@ -95,6 +95,57 @@ export async function loginUserController(
   }
 }
 
+export async function demoLoginController(
+  _req: Request,
+  res: Response
+) {
+  try {
+    const email = process.env.DEMO_USER_EMAIL;
+    const password = process.env.DEMO_USER_PASSWORD;
+
+    if (!email || !password) {
+      return res.status(503).json({
+        success: false,
+        message: "Demo access is currently unavailable",
+      });
+    }
+
+    const result = await loginUser({ email, password });
+
+    if (!result) {
+      return res.status(503).json({
+        success: false,
+        message: "Demo account is currently unavailable",
+      });
+    }
+
+    const isProduction = process.env.NODE_ENV === "production";
+
+    res.cookie("adspulse.token", result.token, {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? "none" : "lax",
+      maxAge: 24 * 60 * 60 * 1000,
+      path: "/",
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Demo login successful",
+      data: {
+        user: result.user,
+      },
+    });
+  } catch (error) {
+    console.error("Error during demo login:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Demo login failed",
+    });
+  }
+}
+
 export async function getMyProfile(
   _req: Request,
   res: Response

@@ -13,6 +13,7 @@ import {
   loginUser as loginUserApi,
   getMyProfile,
   logoutUser as logoutUserApi,
+  loginDemoUser,
 
 } from "../../services/authService";
 
@@ -21,6 +22,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (data: LoginInput) => Promise<void>;
+  loginDemo: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -52,6 +54,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(response.data.user);
   }
 
+  async function loginDemo() {
+    const response = await loginDemoUser();
+    setUser(response.data.user);
+  }
+
   async function logout() {
     try {
       await logoutUserApi();
@@ -65,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isAuthenticated: Boolean(user),
     isLoading,
     login,
+    loginDemo,
     logout,
   };
 

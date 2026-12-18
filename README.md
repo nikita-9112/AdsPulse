@@ -6,6 +6,14 @@ It connects with Google Ads through OAuth 2.0 and provides a centralized dashboa
 
 > **Note:** AdsPulse is an analytics and reporting companion. It does not automatically create, modify, pause, or optimize live Google Ads campaigns.
 
+## Live Demo
+
+**Live Application:** https://ads-pulse-delta.vercel.app/
+
+**Source Code:** https://github.com/nikita-9112/AdsPulse
+
+Explore the platform using its demo mode to understand the dashboard and analytics features with sample advertising data.
+
 ## Features
 
 - **Google Ads Integration:** Connect Google Ads accounts using OAuth 2.0.
@@ -34,6 +42,7 @@ It connects with Google Ads through OAuth 2.0 and provides a centralized dashboa
 | Authentication | JWT, bcrypt |
 | Google Integration | Google Ads API, OAuth 2.0 |
 | Security | Helmet, AES-256-GCM token encryption |
+| Report Storage | Cloudinary |
 | Testing | Vitest, React Testing Library, Supertest |
 | Version Control | Git, GitHub |
 
@@ -41,23 +50,30 @@ It connects with Google Ads through OAuth 2.0 and provides a centralized dashboa
 
 AdsPulse follows a client-server architecture.
 
+### Production Deployment Architecture
+
 ```text
-                 React Frontend
-                       |
-                       | REST API
-                       |
-                Express Backend
-                       |
-          +------------+------------+
-          |            |            |
-       Auth API    Campaign API   Report API
-          |            |            |
-          +------------+------------+
-                       |
-                PostgreSQL
-                   (Neon)
-                       |
-                Google Ads API
+             React Frontend
+                  |
+               Vercel
+                  |
+           /api (Proxy)
+                  |
+             Render
+          Express Backend
+                  |
+       +----------+----------+
+       |          |          |
+   Auth API  Campaign API  Report API
+       |          |          |
+       +----------+----------+
+                  |
+          PostgreSQL (Neon)
+                  |
+       +----------+----------+
+       |                     |
+   Google Ads API        Cloudinary
+   OAuth 2.0             Report Storage
 ```
 
 The backend handles authentication, OAuth token management, campaign data retrieval, analytics calculations, insight generation, and report creation.
@@ -177,7 +193,6 @@ Detailed project documentation is available in the [`docs/`](./docs/) directory.
 | [API Documentation](./docs/api-documentation.md) | Backend REST API endpoints |
 | [Development Roadmap](./docs/development-roadmap.md) | Development phases and milestones |
 | [Testing Plan](./docs/testing-plan.md) | Testing scenarios and test cases |
-
 
 ## Security Considerations
 
