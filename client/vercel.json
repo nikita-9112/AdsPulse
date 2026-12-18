@@ -1,0 +1,9 @@
+
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://adspulse-backend-7x6b.onrender.com/api/:path*"
+    }
+  ]
+}
