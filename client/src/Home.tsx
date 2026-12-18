@@ -96,8 +96,8 @@ export default function Home() {
     setDemoLoading(true);
   
     try {
-      await loginDemo();
-      navigate("/dashboard", { replace: true });
+     await loginDemo();
+     navigate("/dashboard", { replace: true });
     } catch {
       setError("Demo access is currently unavailable. Please try again later.");
     } finally {
